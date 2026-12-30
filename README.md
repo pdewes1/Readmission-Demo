@@ -1,2 +1,189 @@
-# Readmission-Demo
-Heart failure readmission care coordination demo: Snowflake scores patients and finds care gaps, Data 360 reads the results with zero copy, and an Agentforce agent is designed on top. Synthetic data only.
+# Heart Failure Readmission Care Coordination
+
+[About me](#about-me) · [The scenario](#the-scenario) · [The goal](#the-goal) · [The challenges](#the-challenges) · [Outcomes](#outcomes-were-driving-and-measuring) · [The recommendation](#the-recommendation) · [Assumptions](#assumptions) · [What works today](#what-works-today) · [Care Coordination Agent](#care-coordination-agent) · [Architecture](#architecture) · [Trust boundaries](#trust-boundaries) · [Data 360](#data-360) · [Validation](#focused-technical-validation) · [Setup](#setup) · [Technical specifics](#technical-specifics)
+
+## About me
+
+Hi there! My name is Paul Dewes, and I've worked in the Salesforce ecosystem since 2019. I started in Salesforce Support on Marketing Cloud Engagement, then helped start a Marketing Cloud and Data 360 consulting practice. Today I'm a senior Solution Architect, specializing in Data 360.
+
+For another build in the same style, see [University-Demo](https://github.com/pdewes1/University-Demo).
+
+## The scenario
+
+A regional health system wants fewer heart failure patients to end up back in the hospital within 30 days. Nurse care coordinators call patients after discharge, and the first few days matter most. Leadership is asking: how do we reach the right patients first, without putting patient data at risk?
+
+> **Demo scenario.** This is a design and validation exercise for an invented health system. Every patient is synthetic. No real patient data is used, and none should ever be loaded into a trial account.
+
+## The goal
+
+- High-risk patients hear from a nurse within 2 business days of discharge.
+- They are seen within 7 days.
+- Nurses spend their time on patients, not on gathering data.
+
+## The challenges
+
+- **The picture is scattered.** Discharges, medications, weights and follow-up visits sit in different systems.
+- **Everyone looks urgent.** Without a consistent score and clear gaps, nurses choose who to call by hand.
+- **Records are duplicated.** The same patient can appear under a hospital number and a clinic number, and a wrong match is dangerous.
+- **The rules are strict.** Patient data and AI raise HIPAA questions that shape what can run where.
+
+## Outcomes we're driving and measuring
+
+| Outcome | How we'll know |
+|---|---|
+| High-risk patients are reached sooner | Share contacted within 2 business days goes up |
+| Follow-up visits happen | Share seen within 7 days goes up |
+| Fewer patients come back | 30-day readmissions, compared with units that have not started |
+| Faster isn't careless | Nurse edits and rejections per brief, and zero uncited statements |
+
+## The recommendation
+
+Score patients and find care gaps in Snowflake, where the clinical history lives. Share only what outreach needs with Data 360, using zero copy. Then give each coordinator an Agentforce agent that turns that into a short, cited brief and a drafted outreach task, which a nurse approves.
+
+| Today | With this design |
+|---|---|
+| Opens several systems to prepare for one call | Reads one brief where every line cites a recorded fact |
+| Decides who to call from memory or a spreadsheet | Works a list ordered by red flags, then risk |
+| Finds a missing medication or visit by chance | Sees each care gap with the rule behind it |
+
+### Why this fits
+
+| Challenge | How the recommendation answers it |
+|---|---|
+| The picture is scattered | Snowflake brings the history together, and Data 360 reads the result live |
+| Everyone looks urgent | One published index (LACE) and versioned rules, applied the same way to everyone |
+| Records are duplicated | Data 360 identity resolution with strict matching; uncertain pairs go to a person |
+| The rules are strict | Prediction stays outside Salesforce AI services, and the agent only restates recorded facts |
+
+**The value case:** about $217,000 net a year for an illustrative hospital with 1,000 heart failure discharges, before licenses, data platform use and build cost. It breaks even if reaching a patient cuts readmission by about 4.8%. [Inputs and weak points](docs/value.md)
+
+## Assumptions
+
+- **Early contact reduces readmissions.** The evidence is mixed, so a pilot has to measure it against a comparison group.
+- **The clinical rules are right.** Score weights, code mappings and thresholds are simplified and need a clinician's review.
+- **The AI use is permitted.** A customer should get written confirmation from Salesforce and its own counsel.
+
+## What works today
+
+The data foundation is built and tested. The Salesforce experience on top of it is designed and comes next.
+
+| Piece | Status |
+|---|---|
+| FHIR R4 pipeline in Snowflake: raw, typed, curated | **Built** |
+| LACE score and versioned care-gap rules | **Built** |
+| Zero-copy link to Data 360, with no stored password or key | **Built**, four live streams |
+| Live discharge showing up in Data 360 | **Built** |
+| Least-privilege roles | **Built** |
+| Score-driver function for the agent | **Function built**, not yet connected to Agentforce |
+| Identity resolution, Flow, brief, evidence check, agent | Designed |
+| EHR, claims, MuleSoft, Health Cloud | Production context, not built |
+
+## Care Coordination Agent
+
+*Designed, not built yet.*
+
+An Agentforce employee agent for nurse care coordinators. It never talks to patients, and nothing it writes reaches a patient without the nurse.
+
+| Action | What it does |
+|---|---|
+| Get patient brief | Shows the checked brief: recorded facts, care gaps and what is missing |
+| Explain the score | Calls one Snowflake function that returns the inputs and points behind the LACE score |
+| Find guidance | Retrieves short guideline passages with citation IDs |
+| Draft outreach task | Proposes a call and questions for the nurse to approve, edit or reject |
+| Escalate | Sends a red flag to a clinician |
+
+**Rules find the gap, and the model only writes it up.** An Apex check rejects any sentence that cites a fact it was not given. [Prompt, guardrails and evaluation plan](agent/README.md)
+
+## Architecture
+
+```mermaid
+flowchart TB
+  subgraph Context[Production context, not built]
+    direction LR
+    EHR[EHR, claims, discharge events] -.-> MULE[MuleSoft]
+  end
+  subgraph SF[Snowflake: built]
+    direction LR
+    BRONZE[Raw FHIR JSON] --> SILVER[Typed tables] --> GOLD[LACE score, care gaps, cited facts]
+    GOLD --> SHARE[Four shared views]
+    GOLD --> TOOL[Score-driver function]
+  end
+  subgraph D360[Data 360]
+    direction LR
+    STREAMS[Four live streams: built] -.-> ID[Identity resolution]
+  end
+  subgraph AF[Flow and Agentforce: designed]
+    direction LR
+    FLOW[Flow] -.-> PROMPT[Prompt template] -.-> CHECK[Apex evidence check] -.-> AGENT[Agent]
+  end
+  Context -.-> SF
+  SF -->|zero copy| D360
+  D360 -.-> AF
+  SF -.->|score drivers, by patient key| AF
+  AF -.-> NURSE[Nurse approves, edits or rejects]
+```
+
+
+*Solid arrows run today. Dotted arrows are designed or production context.*
+
+- **Clinical data stays in Snowflake.** Data 360 reads four views live. Nothing is copied or written back.
+- **Snowflake ranks the list.** It calculates the score and care gaps.
+- **Salesforce gets people called.** It assigns the nurse, holds the task, controls who sees the patient and records the outcome.
+
+[Architecture in detail](docs/architecture.md) · [Every choice and what was rejected](docs/decisions.md)
+
+## Trust boundaries
+
+- **Prediction stays out of Salesforce AI services.** Salesforce's HIPAA terms restrict using them to predict an individual's health outcome. This one rule shaped the design.
+- **Data 360 sees four views only.** Its Snowflake role is refused the clinical tables. Tested.
+- **No stored secrets.** Data 360 signs in to Snowflake with Salesforce as the identity provider.
+- **The agent works from a patient key,** not a name, record number or address. A patient key is still PHI. *Designed.*
+- **Nurse in the loop.** Outreach is a draft until a nurse approves it. *Designed.*
+
+[Security, audit, residency and regulations](docs/compliance.md)
+
+## Data 360
+
+- **Zero copy:** four live streams read directly from Snowflake, 35 columns in all.
+- **Identity resolution (designed):** exact birth date, first name, last name and phone. The sample data includes twins who must not merge.
+- **Live by design:** acceleration is off, so a change in Snowflake shows up in the next query.
+
+[Streams, keys and match rules](data360/README.md)
+
+## Focused technical validation
+
+**The question:** when a patient is discharged in Snowflake, does Data 360 see the right score and care gaps without copying anything?
+
+**The answer: yes.** The patient was absent before discharge. After it, the next Data 360 query returned a LACE score of 14, high risk and five care gaps. Row counts matched Snowflake on all four streams.
+
+- **23 of 23 checks pass:** 12 scripted patients, 4 key checks and 7 data-integrity checks.
+- **The access boundary holds:** the Data 360 role reads the shared views and is refused the clinical tables.
+- **What it doesn't show:** clinical benefit, prediction accuracy or performance at scale.
+
+[Method, results and what the tests changed](validation/README.md)
+
+## Setup
+
+1. **Snowflake:** run the scripts in order and confirm every check passes. [Steps](snowflake/README.md)
+2. **Data 360:** connect Snowflake with identity provider sign-in, then create the four streams. [Steps](data360/README.md)
+3. **Try the live discharge:** follow the [demo script](docs/demo-script.md).
+
+Use trial accounts and the synthetic data only.
+
+## Technical specifics
+
+| Topic | Where |
+|---|---|
+| Data flow, data model, scale at 10 and 100 times | [Architecture](docs/architecture.md) |
+| Technology choices | [Decisions](docs/decisions.md) |
+| Prompt, guardrails, evaluation | [Agent](agent/README.md) |
+| Streams, keys, identity resolution | [Data 360](data360/README.md) |
+| Access, PHI, audit, regulations | [Compliance](docs/compliance.md) |
+| Value case and its weak points | [Value](docs/value.md) |
+| Test method and results | [Validation](validation/README.md) |
+| Scripts | [Snowflake](snowflake/README.md) |
+| Running it | [Demo script](docs/demo-script.md) |
+
+### How AI was used
+
+Claude helped draft the design, SQL, sample data and documentation, and helped configure the trial accounts.
