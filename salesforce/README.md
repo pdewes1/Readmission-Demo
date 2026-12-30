@@ -18,3 +18,22 @@ The trial org has no Health Cloud licenses, so six custom objects stand in for t
 - Person Accounts were left off because turning them on cannot be undone.
 
 The dates were loaded on December 29, 2026 and do not move. The Snowflake data is a separate copy: a change there does not update these records.
+
+## Outreach drafts
+
+`Outreach_Draft__c` holds what the [agent](../agent/README.md) prepares. Sharing is private and field history is on.
+
+| Field | Type |
+|---|---|
+| `Patient__c` | Lookup to `Patient__c` |
+| `Patient_Reference__c` | Text: hospital patient ID |
+| `Kind__c` | Picklist: Outreach call, Clinician review |
+| `Status__c` | Picklist: Draft, Approved, Rejected |
+| `Evidence_Check__c` | Text: passed, or why it was blocked |
+| `Contact_Due__c` | Date |
+| `Brief__c` | Long text: the brief as written that day |
+| `Reviewer_Note__c` | Long text |
+
+- The nurse sets the status. The agent has no action that can.
+- The **Drafts to Review** list shows the user's own drafts in every status.
+- `Readmission_Agent_User` grants the four agent actions and no delete.
