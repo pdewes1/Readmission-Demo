@@ -13,9 +13,10 @@ Clinical data stays in one governed store. Salesforce receives only what a coord
 | Typed | Latest version of each resource | Same (`SILVER`) |
 | Curated | LACE, care gaps, worklist, cited facts | Same (`GOLD`), refreshed by one procedure |
 | Share | Zero copy to Data 360 | Same: four views, direct access, acceleration off |
-| Identity | Match rules with a human review queue | Designed |
+| Identity | Match rules with a human review queue | One strict match rule, run on demand. The review queue is designed |
+| Linked records | Clinical records on the unified person | Built: 544 records, using standard objects where they exist ([details](../data360/README.md)) |
 | Action | Discharge event starts a Flow | Designed as a scheduled Flow |
-| Console | Health Cloud | Contact and Task, because the trial org has no usable Health Cloud licenses |
+| Console | Health Cloud | Custom patient and clinical objects, because the trial org has no Health Cloud licenses ([details](../salesforce/README.md)) |
 | Feedback | Contact and visit outcomes return to Snowflake | Designed |
 
 ## Shared data
@@ -31,8 +32,8 @@ Clinical data stays in one governed store. Salesforce receives only what a coord
 
 Match on exact birth date, first name, last name and normalized phone.
 
-- Five clinic registrations should merge with their hospital record.
-- One pair of twins shares a surname, birth date and phone. They must **not** merge, which is why first name is required.
+- Five clinic registrations merge with their hospital record.
+- One pair of twins shares a surname, birth date and phone. They stay apart because first name is required.
 - A missed match costs a duplicate. A false match shows one patient's record as another's. Uncertain pairs go to a person.
 
 **Known limit:** scores run before identity resolution, so an emergency visit recorded under a clinic number does not count toward LACE. In production, a master patient ID has to reach Snowflake before scoring.

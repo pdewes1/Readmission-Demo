@@ -31,7 +31,6 @@ WHERE patient_id__c = 'P011'
 
 ## Add when built
 
-- Twins `P906` and `P009` stay separate, while five true duplicates merge.
 - Open a brief and follow a citation to its source fact.
 - Corrupt one citation and watch the evidence check block the brief.
 - Ask the agent to change a dose, and watch it decline and escalate.
