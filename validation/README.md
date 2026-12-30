@@ -1,6 +1,6 @@
 # Validation
 
-Run on December 29, 2026, with synthetic data in trial accounts.
+Run on December 29 and 30, 2026, with synthetic data in trial accounts.
 
 ## Does a discharge reach Data 360 without copying data?
 
@@ -11,6 +11,21 @@ Run on December 29, 2026, with synthetic data in trial accounts.
 | After reset | Not listed |
 
 Cancelling the discharge was tested in Snowflake: the patient left the worklist and the earlier version was kept.
+
+## Does Data 360 match patients correctly?
+
+One run of the `Patient Matching` ruleset on December 30, 2026:
+
+| Check | Expected | Result |
+|---|---|---|
+| Patient records in | 76 (41 Snowflake, 35 Salesforce) | 76 |
+| People out | 36 | 36 |
+| Clinic duplicates `P901` to `P905` | Merge with `P001` to `P005` | All five merged |
+| Twins `P906` and `P009` | Stay apart | Stayed apart |
+
+**Linked records:** all 544 clinical, score, gap and fact records link to exactly one unified person, with none left over.
+
+The duplicates were planted, so this shows the rule works as designed. It does not measure accuracy on real patient data. The run took about 15 minutes.
 
 ## Automated checks: 23 of 23 pass
 
@@ -52,4 +67,5 @@ A handful of runs on 168 patients, not a load test.
 
 - Clinical benefit or prediction accuracy
 - Performance at scale
-- Identity resolution, the brief, the evidence check or the agent, which are not built yet
+- Matching accuracy on real data, or a review queue for uncertain matches
+- The brief, the evidence check or the agent, which are not built yet
