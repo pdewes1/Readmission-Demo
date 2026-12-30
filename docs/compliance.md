@@ -1,0 +1,42 @@
+# Security and compliance
+
+This is a design position, not legal advice. Rows about regulation come partly from general knowledge and need review by counsel.
+
+## Built today
+
+- **Access.** Two narrow Snowflake roles. The Data 360 role reads four views and is refused the clinical tables. The agent role can call one function and read no tables.
+- **No stored secret.** Data 360 signs in to Snowflake through Salesforce as identity provider.
+- **Minimum data.** Four views of 35 columns. Free-text notes are not shared.
+- **History.** Raw records are append-only by design. The demo reset script deletes its own rows, which production would not allow.
+
+## PHI by zone
+
+| Zone | Holds | Control |
+|---|---|---|
+| Snowflake | Full record | Role-based access; row and column policies in production |
+| Data 360 | What outreach needs, including name and phone | Tag-based policies (designed) |
+| Model | Patient key and facts, no name, MRN or address | Masking as a second net (designed) |
+
+A record with a patient key is pseudonymized. It is **still PHI**. Safe Harbor de-identification would require removing all 18 identifier types.
+
+## Audit trail (designed)
+
+Record who, which patient, why, which fact IDs, prompt and model version, output, and the nurse's decision. Combine Trust Layer audit data with Shield event logs and export them to write-once storage.
+
+## Data residency (designed)
+
+Keep Salesforce, Snowflake and MuleSoft in the same US region. For EU patients, deploy a separate regional stack and confirm where the model is served first.
+
+## Regulations
+
+| Framework | Asks for | Where the design answers |
+|---|---|---|
+| HIPAA Privacy Rule | Minimum necessary use, with a treatment exception | Data is trimmed anyway |
+| HIPAA Security Rule | Access control, audit, encryption | Roles, tag policies, Shield, TLS, customer-managed keys |
+| Breach Notification, HITECH | Notice after a breach of unsecured PHI | Encryption, and per-patient logs to scope an incident |
+| BAAs | An agreement with each vendor touching PHI | Salesforce, Snowflake, and MuleSoft on its covered infrastructure |
+| FDA decision support guidance | Clinicians can review the basis of a recommendation | Citations and visible score drivers; counsel to confirm non-device status |
+| Section 1557 | No discrimination through care decision tools | Compare missed cases by race, sex, age, language and payer |
+| 42 CFR Part 2 | Extra consent for substance use records | Excluded at intake in version one |
+| 21 CFR Part 11 | Controls on records used for FDA requirements | Likely out of scope: this is not an FDA-regulated record |
+| State and exchange laws | Consent rules that vary by state | Consent checked before sharing across organizations |
