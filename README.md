@@ -38,7 +38,7 @@ A regional health system wants fewer heart failure patients to end up back in th
 
 ## The recommendation
 
-Score patients and find care gaps in Snowflake, where the clinical history lives. Share only what outreach needs with Data 360, using zero copy. Then give each coordinator an Agentforce agent that turns that into a short, cited brief and a drafted outreach task, which a nurse approves.
+Score patients and find care gaps in Snowflake, where the clinical history lives. Share only what outreach needs with Data 360, using zero copy. Then give each coordinator an Agentforce agent that turns that into a short, cited brief and an outreach draft, which a nurse approves.
 
 | Today | With this design |
 |---|---|
@@ -65,7 +65,7 @@ Score patients and find care gaps in Snowflake, where the clinical history lives
 
 ## What works today
 
-The data foundation is built and tested. The Salesforce experience on top of it is designed and comes next.
+The data foundation and the agent are built. Starting outreach automatically from a discharge is designed and comes next.
 
 | Piece | Status |
 |---|---|
@@ -75,28 +75,26 @@ The data foundation is built and tested. The Salesforce experience on top of it 
 | Live discharge showing up in Data 360 | **Built** |
 | Least-privilege roles | **Built** |
 | Patient and clinical records in Salesforce | **Built** as custom objects, because the trial has no Health Cloud licenses |
-| Score-driver function for the agent | **Function built**, not yet connected to Agentforce |
+| Care Coordination Agent, with a cited brief and an evidence check | **Built**, tested by hand; automated tests not run yet |
+| Outreach drafts a nurse approves or rejects | **Built** |
 | Salesforce records streaming into Data 360 | **Built**, six streams |
 | Identity resolution in Data 360 | **Built**: 76 patient records became 36 people |
-| Clinical records linked to the unified person | **Built**: all 544 records link to one person each |
-| Flow, brief, evidence check, agent | Designed |
+| Clinical records linked to the unified person | **Built**: all 714 records link to one person each |
+| Flow that starts from a discharge, guideline search, escalation routing | Designed |
 | EHR, claims, MuleSoft, Health Cloud licenses | Production context, not built |
 
 ## Care Coordination Agent
-
-*Designed, not built yet.*
 
 An Agentforce employee agent for nurse care coordinators. It never talks to patients, and nothing it writes reaches a patient without the nurse.
 
 | Action | What it does |
 |---|---|
-| Get patient brief | Shows the checked brief: recorded facts, care gaps and what is missing |
-| Explain the score | Calls one Snowflake function that returns the inputs and points behind the LACE score |
-| Find guidance | Retrieves short guideline passages with citation IDs |
-| Draft outreach task | Proposes a call and questions for the nurse to approve, edit or reject |
-| Escalate | Sends a red flag to a clinician |
+| Get discharge worklist | Lists who to contact, red flags first |
+| Get patient brief | Red flags, a cited summary, care gaps and questions for the call |
+| Explain the score | Shows the recorded inputs and points behind the LACE score |
+| Save outreach draft | Saves a draft for the nurse to approve or reject. Sends nothing |
 
-**Rules find the gap, and the model only writes it up.** An Apex check rejects any sentence that cites a fact it was not given. [Prompt, guardrails and evaluation plan](agent/README.md)
+**Rules find the gap, and the model only writes it up.** An Apex check blocks the summary if a sentence has no valid citation, or a number or listed drug its facts do not contain. The nurse then sees the recorded facts instead. [How it works, guardrails and files](agent/README.md)
 
 ## Architecture
 
@@ -110,7 +108,6 @@ flowchart TB
     direction LR
     BRONZE[Raw FHIR JSON] --> SILVER[Typed tables] --> GOLD[LACE score, care gaps, cited facts]
     GOLD --> SHARE[Four shared views]
-    GOLD --> TOOL[Score-driver function]
   end
   subgraph D360[Data 360: built]
     direction LR
@@ -118,23 +115,22 @@ flowchart TB
     CRMS[Six Salesforce streams] --> ID
     ID --> PERSON[Unified person with linked clinical records]
   end
-  subgraph AF[Flow and Agentforce: designed]
+  subgraph AF[Agentforce: built]
     direction LR
-    FLOW[Flow] -.-> PROMPT[Prompt template] -.-> CHECK[Apex evidence check] -.-> AGENT[Agent]
+    LOOK[Apex lookup] --> PROMPT[Prompt template] --> CHECK[Evidence check] --> AGENT[Agent]
   end
   Context -.-> SF
   SF -->|zero copy| D360
-  D360 -.-> AF
-  SF -.->|score drivers, by patient key| AF
-  AF -.-> NURSE[Nurse approves, edits or rejects]
+  D360 -->|live query| AF
+  AF -->|draft| NURSE[Nurse approves or rejects]
 ```
 
 
 *Solid arrows run today. Dotted arrows are designed or production context.*
 
-- **The Snowflake data stays in Snowflake.** Data 360 reads four views live. Nothing is copied or written back. The sample records in Salesforce are a separate copy, loaded to stand in for Health Cloud.
+- **The Snowflake data stays in Snowflake.** Data 360 reads four views live. Nothing is written back, and the only copy kept in Salesforce is the brief text in a saved draft. The sample records in Salesforce are a separate copy, loaded to stand in for Health Cloud.
 - **Snowflake ranks the list.** It calculates the score and care gaps.
-- **Salesforce gets people called.** It assigns the nurse, holds the task, controls who sees the patient and records the outcome.
+- **Salesforce gets people called.** The nurse reads the brief, saves a draft and approves or rejects it there.
 
 [Architecture in detail](docs/architecture.md) · [Every choice and what was rejected](docs/decisions.md)
 
@@ -143,8 +139,8 @@ flowchart TB
 - **Prediction stays out of Salesforce AI services.** Salesforce's HIPAA terms restrict using them to predict an individual's health outcome. This one rule shaped the design.
 - **Data 360 sees four views only.** Its Snowflake role is refused the clinical tables. Tested.
 - **No stored secrets.** Data 360 signs in to Snowflake with Salesforce as the identity provider.
-- **The agent works from a patient key,** not a name, record number or address. A patient key is still PHI. *Designed.*
-- **Nurse in the loop.** Outreach is a draft until a nurse approves it. *Designed.*
+- **The model that writes the brief gets no name,** birth date, phone or record number. The facts are still PHI, and the agent itself does see names.
+- **Nurse in the loop.** Outreach is a draft until a nurse approves it, and the agent cannot approve one.
 
 [Security, audit, residency and regulations](docs/compliance.md)
 
@@ -173,7 +169,8 @@ flowchart TB
 
 1. **Snowflake:** run the scripts in order and confirm every check passes. [Steps](snowflake/README.md)
 2. **Data 360:** connect Snowflake with identity provider sign-in, then create the four streams. [Steps](data360/README.md)
-3. **Try the live discharge:** follow the [demo script](docs/demo-script.md).
+3. **Agent:** add the objects, Apex, prompt and agent. [Steps](agent/README.md#set-it-up)
+4. **Try the live discharge:** follow the [demo script](docs/demo-script.md).
 
 Use trial accounts and the synthetic data only.
 
@@ -194,4 +191,4 @@ Use trial accounts and the synthetic data only.
 
 ### How AI was used
 
-Claude helped draft the design, SQL, sample data and documentation, and helped configure the trial accounts.
+Claude helped draft the design, SQL, Apex, prompt, sample data and documentation, and helped configure and test the trial accounts. A Claude model also writes the summary inside the agent.
