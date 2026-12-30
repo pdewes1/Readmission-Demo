@@ -36,4 +36,5 @@ The dates were loaded on December 29, 2026 and do not move. The Snowflake data i
 
 - The nurse sets the status. The agent has no action that can.
 - The **Drafts to Review** list shows the user's own drafts in every status.
-- `Readmission_Agent_User` grants the four agent actions and no delete.
+- `Readmission_Agent_User` grants the agent's Flows, its evidence check and no delete.
+- This object, the Flows, the prompt and the agent are in [`force-app`](force-app/main/default). The six objects above were set up by hand and are not.
