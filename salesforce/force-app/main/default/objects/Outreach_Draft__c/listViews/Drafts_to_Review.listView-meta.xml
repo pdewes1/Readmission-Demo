@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ListView xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Drafts_to_Review</fullName>
+    <columns>NAME</columns>
+    <columns>Contact_Due__c</columns>
+    <columns>Patient__c</columns>
+    <columns>Kind__c</columns>
+    <columns>Evidence_Check__c</columns>
+    <columns>Status__c</columns>
+    <filterScope>Mine</filterScope>
+    <label>Drafts to Review</label>
+</ListView>
