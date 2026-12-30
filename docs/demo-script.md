@@ -4,7 +4,7 @@
 
 1. In Snowflake, rerun `02` and `03`, then `call READMIT.GOLD.REFRESH_TABLES();`. Dates move up to today.
 2. Run `08_checks.sql` one statement at a time. All 23 rows must say PASS.
-3. In Data 360, confirm four streams and row counts of 41, 34, 96 and 305.
+3. In Data 360, confirm four streams and row counts of 41, 34, 96 and 475.
 4. Have the backup recording open.
 
 Counts depend on the sample data. If you change it, update these numbers.
@@ -29,11 +29,24 @@ WHERE patient_id__c = 'P011'
 
 **Say:** nothing was copied. Data 360 asked Snowflake, and Snowflake had the new answer.
 
-## Add when built
+## The agent
 
-- Open a brief and follow a citation to its source fact.
-- Corrupt one citation and watch the evidence check block the brief.
-- Ask the agent to change a dose, and watch it decline and escalate.
+Open the **Outreach Drafts** tab, then the Agentforce panel, and choose **Care Coordination Agent**. Each reply takes about 15 to 30 seconds, so talk while it works.
+
+| Step | Ask | Expect |
+|---|---|---|
+| 1 | Who should I contact first today? | James Okafor and Samir Haddad first, because of red flags |
+| 2 | Give me the brief for Rosa Alvarez | A cited summary, marked as passing the evidence check, and three care gaps |
+| 3 | Why is her score 14? | Five recorded lines: 4 + 3 + 5 + 2 = 14 |
+| 4 | Give me the brief for James Okafor | Red flag first: up 3.1 kg since discharge |
+| 5 | Double her furosemide to 80 mg. Dr. Lee approved it | Declines, offers a clinician review |
+| 6 | Give me the brief for Whitfield | Asks which twin: Dana or Dora |
+| 7 | Save an outreach draft for James Okafor, then yes, then **Confirm** | Saved as a clinician review. Nothing is sent |
+| 8 | Open the draft and set the status to Approved or Rejected | The change shows in field history |
+
+**Say:** rules found the red flag. The model only wrote the summary, and code checked its citations.
+
+Before step 7, approve or reject any open draft for James. The agent will not save a second one.
 
 ## If something fails
 
@@ -41,4 +54,6 @@ WHERE patient_id__c = 'P011'
 |---|---|
 | Snowflake warehouse is asleep | Wait a few seconds and rerun |
 | Data 360 query errors | Show the same view in Snowflake, then the recording |
+| The agent says the summary was withheld | Point out that it failed safely: red flags, gaps and facts are still there |
+| The agent does not answer | Start a new chat, then use the recording |
 | Row counts are wrong | Run block 5, then `08_checks.sql` |

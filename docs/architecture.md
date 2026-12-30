@@ -14,8 +14,9 @@ Clinical data stays in one governed store. Salesforce receives only what a coord
 | Curated | LACE, care gaps, worklist, cited facts | Same (`GOLD`), refreshed by one procedure |
 | Share | Zero copy to Data 360 | Same: four views, direct access, acceleration off |
 | Identity | Match rules with a human review queue | One strict match rule, run on demand. The review queue is designed |
-| Linked records | Clinical records on the unified person | Built: 544 records, using standard objects where they exist ([details](../data360/README.md)) |
-| Action | Discharge event starts a Flow | Designed as a scheduled Flow |
+| Linked records | Clinical records on the unified person | Built: 714 records, using standard objects where they exist ([details](../data360/README.md)) |
+| Action | Discharge event starts a Flow | The nurse asks the agent. The Flow is designed |
+| Brief | Agent with guideline search | Built: Apex reads Data 360, Claude writes a cited summary, Apex checks it ([details](../agent/README.md)) |
 | Console | Health Cloud | Custom patient and clinical objects, because the trial org has no Health Cloud licenses ([details](../salesforce/README.md)) |
 | Feedback | Contact and visit outcomes return to Snowflake | Designed |
 
@@ -26,7 +27,7 @@ Clinical data stays in one governed store. Salesforce receives only what a coord
 | `SHARE.PATIENT` | `PATIENT_ID` | 41 | Identity and contact details for people being worked, plus clinic registrations to match |
 | `SHARE.WORKLIST` | `ENCOUNTER_ID` | 34 | Who to call, by when, and in what order |
 | `SHARE.CARE_GAP` | `CARE_GAP_ID` | 96 | Each gap with its rule ID, version and basis |
-| `SHARE.FACT` | `FACT_ID` | 305 | One citable sentence per recorded fact |
+| `SHARE.FACT` | `FACT_ID` | 475 | One citable sentence per recorded fact, including the points behind each score |
 
 ## Identity resolution
 
@@ -48,6 +49,7 @@ Every change arrives as a new version and the old one is kept. Cancelling a disc
 |---|---|
 | Recalculate all tables after a discharge | 7 to 9 seconds |
 | Query the worklist from Data 360 | About 1 second |
+| Agent reply | About 15 to 30 seconds |
 
 These come from a handful of runs on 168 invented patients. They are not a load test.
 

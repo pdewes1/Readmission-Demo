@@ -9,8 +9,10 @@
 | Care gaps | Versioned SQL rules | Gaps found by a language model: not repeatable, hard to audit |
 | One patient record | Data 360 identity resolution | Custom matching or an enterprise MDM: justified only if one already exists |
 | Care summary | Prompt Builder with Claude on Bedrock | Direct model API: masking and audit would need rebuilding, plus another agreement |
-| Assistant | Agentforce with fixed steps | LangGraph: flexible, but we would own permissions, hosting and logs |
-| Guideline search | Data 360 retriever | A separate vector store: another system to secure for a few dozen passages |
+| Assistant | Agentforce employee agent with four fixed actions | LangGraph: flexible, but we would own permissions, hosting and logs |
+| Score explanation | Score facts shared through zero copy | A Snowflake function over MCP or its SQL API: another sign-in and a stored token to protect. Still in `07_agent_tool.sql`, unused |
+| Outreach record | Custom `Outreach_Draft__c`, private, with history | Salesforce Task: activities are not enabled on the patient object, and a task has no approve or reject step |
+| Guideline search (designed) | Data 360 retriever | A separate vector store: another system to secure for a few dozen passages |
 | Intake | MuleSoft (production) | Custom HL7 parser: edge cases are not worth owning |
 
 ## The decision that shaped the rest
@@ -22,6 +24,16 @@ Salesforce's Business Associate Addendum restrictions (page updated November 30,
 - **One question stays open.** Summarizing could be argued to "interpret" a condition. A real customer should clear this with Salesforce and its own counsel.
 
 Source: <https://www.salesforce.com/company/legal/business-associate-addendum-restrictions>
+
+## Agent choices
+
+- **Rules supply the red flags, gaps and score.** The model only writes the summary and call topics. If it fails, nothing important is lost.
+- **The evidence check fails closed.** A blocked summary is replaced by recorded facts and the reason.
+- **The summary model gets no name.** The agent has its own model, which does see names. Salesforce states that masking is off for agents.
+- **Salesforce asks for confirmation before a save,** on top of the agent asking. Two steps are slower, but a wrong save is about a patient.
+- **A separate permission set** grants the four actions and no delete.
+- **A saved draft keeps a copy of its brief,** so the reviewer sees what was written that day. That copy is PHI held in Salesforce.
+- **The prompt was rebuilt once.** The first template (`Readmission_Brief`, now inactive) stopped accepting its input after a new version was saved as Jinja format. `Readmission_Outreach_Brief` replaced it.
 
 ## Views and saved tables
 

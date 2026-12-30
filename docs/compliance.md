@@ -4,9 +4,10 @@ This is a design position, not legal advice. Rows about regulation come partly f
 
 ## Built today
 
-- **Access.** Two narrow Snowflake roles. The Data 360 role reads four views and is refused the clinical tables. The agent role can call one function and read no tables.
+- **Access.** Two narrow Snowflake roles. The Data 360 role reads four views and is refused the clinical tables. The agent does not sign in to Snowflake at all: it reads through Data 360 as the nurse. A second role, limited to one function, is unused.
 - **No stored secret.** Data 360 signs in to Snowflake through Salesforce as identity provider.
 - **Minimum data.** Four views of 35 columns. Free-text notes are not shared.
+- **Agent.** Four actions, no delete, no way to approve its own draft. Drafts are private to their owner, and status changes are kept in field history.
 - **History.** Raw records are append-only by design. The demo reset script deletes its own rows, which production would not allow.
 
 ## PHI by zone
@@ -15,7 +16,9 @@ This is a design position, not legal advice. Rows about regulation come partly f
 |---|---|---|
 | Snowflake | Full record | Role-based access; row and column policies in production |
 | Data 360 | What outreach needs, including name and phone | Tag-based policies (designed) |
-| Model | Patient key and facts, no name, MRN or address | Masking as a second net (designed) |
+| Summary model | Facts and fact IDs, no name, birth date, phone or MRN | Built in Apex |
+| Agent model | The nurse's questions and the brief, including names | Salesforce Trust Layer. Salesforce states masking is off for agents |
+| Saved draft | A copy of the brief, with the name | Private sharing, field history |
 
 A record with a patient key is pseudonymized. It is **still PHI**. Safe Harbor de-identification would require removing all 18 identifier types.
 
