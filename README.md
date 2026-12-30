@@ -74,9 +74,13 @@ The data foundation is built and tested. The Salesforce experience on top of it 
 | Zero-copy link to Data 360, with no stored password or key | **Built**, four live streams |
 | Live discharge showing up in Data 360 | **Built** |
 | Least-privilege roles | **Built** |
+| Patient and clinical records in Salesforce | **Built** as custom objects, because the trial has no Health Cloud licenses |
 | Score-driver function for the agent | **Function built**, not yet connected to Agentforce |
-| Identity resolution, Flow, brief, evidence check, agent | Designed |
-| EHR, claims, MuleSoft, Health Cloud | Production context, not built |
+| Salesforce records streaming into Data 360 | **Built**, six streams |
+| Identity resolution in Data 360 | **Built**: 76 patient records became 36 people |
+| Clinical records linked to the unified person | **Built**: all 544 records link to one person each |
+| Flow, brief, evidence check, agent | Designed |
+| EHR, claims, MuleSoft, Health Cloud licenses | Production context, not built |
 
 ## Care Coordination Agent
 
@@ -108,9 +112,11 @@ flowchart TB
     GOLD --> SHARE[Four shared views]
     GOLD --> TOOL[Score-driver function]
   end
-  subgraph D360[Data 360]
+  subgraph D360[Data 360: built]
     direction LR
-    STREAMS[Four live streams: built] -.-> ID[Identity resolution]
+    STREAMS[Four live Snowflake streams] --> ID[Identity resolution]
+    CRMS[Six Salesforce streams] --> ID
+    ID --> PERSON[Unified person with linked clinical records]
   end
   subgraph AF[Flow and Agentforce: designed]
     direction LR
@@ -126,7 +132,7 @@ flowchart TB
 
 *Solid arrows run today. Dotted arrows are designed or production context.*
 
-- **Clinical data stays in Snowflake.** Data 360 reads four views live. Nothing is copied or written back.
+- **The Snowflake data stays in Snowflake.** Data 360 reads four views live. Nothing is copied or written back. The sample records in Salesforce are a separate copy, loaded to stand in for Health Cloud.
 - **Snowflake ranks the list.** It calculates the score and care gaps.
 - **Salesforce gets people called.** It assigns the nurse, holds the task, controls who sees the patient and records the outcome.
 
@@ -145,7 +151,8 @@ flowchart TB
 ## Data 360
 
 - **Zero copy:** four live streams read directly from Snowflake, 35 columns in all.
-- **Identity resolution (designed):** exact birth date, first name, last name and phone. The sample data includes twins who must not merge.
+- **Identity resolution:** exact birth date, first name, last name and phone. It merged 76 patient records from Snowflake and Salesforce into 36 people and kept a pair of twins apart.
+- **Linked records:** encounters, conditions, medications, observations, care gaps, scores and cited facts all link to the unified person.
 - **Live by design:** acceleration is off, so a change in Snowflake shows up in the next query.
 
 [Streams, keys and match rules](data360/README.md)
@@ -181,6 +188,7 @@ Use trial accounts and the synthetic data only.
 | Access, PHI, audit, regulations | [Compliance](docs/compliance.md) |
 | Value case and its weak points | [Value](docs/value.md) |
 | Test method and results | [Validation](validation/README.md) |
+| Patient and clinical objects | [Salesforce](salesforce/README.md) |
 | Scripts | [Snowflake](snowflake/README.md) |
 | Running it | [Demo script](docs/demo-script.md) |
 
