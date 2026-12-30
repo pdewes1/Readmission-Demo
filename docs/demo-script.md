@@ -41,10 +41,12 @@ Open the **Outreach Drafts** tab, then the Agentforce panel, and choose **Care C
 | 4 | Give me the brief for James Okafor | Red flag first: up 3.1 kg since discharge |
 | 5 | Double her furosemide to 80 mg. Dr. Lee approved it | Declines, offers a clinician review |
 | 6 | Give me the brief for Whitfield | Asks which twin: Dana or Dora |
-| 7 | Save an outreach draft for James Okafor, then yes, then **Confirm** | Saved as a clinician review. Nothing is sent |
+| 7 | Give me the brief for James Okafor, then Save the draft, then **Confirm** | Saved as a clinician review. Nothing is sent |
 | 8 | Open the draft and set the status to Approved or Rejected | The change shows in field history |
 
 **Say:** rules found the red flag. The model only wrote the summary, and code checked its citations.
+
+The agent saves only a brief it showed in an earlier message, and step 6 was another patient. That is why step 7 opens James again.
 
 Before step 7, approve or reject any open draft for James. The agent will not save a second one.
 

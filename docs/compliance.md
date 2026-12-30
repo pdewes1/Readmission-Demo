@@ -16,7 +16,7 @@ This is a design position, not legal advice. Rows about regulation come partly f
 |---|---|---|
 | Snowflake | Full record | Role-based access; row and column policies in production |
 | Data 360 | What outreach needs, including name and phone | Tag-based policies (designed) |
-| Summary model | Facts and fact IDs, no name, birth date, phone or MRN | Built in Apex |
+| Summary model | Facts and fact IDs, no name, birth date, phone or MRN | Built in Flow |
 | Agent model | The nurse's questions and the brief, including names | Salesforce Trust Layer. Salesforce states masking is off for agents |
 | Saved draft | A copy of the brief, with the name | Private sharing, field history |
 

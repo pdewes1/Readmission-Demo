@@ -16,7 +16,7 @@ Clinical data stays in one governed store. Salesforce receives only what a coord
 | Identity | Match rules with a human review queue | One strict match rule, run on demand. The review queue is designed |
 | Linked records | Clinical records on the unified person | Built: 714 records, using standard objects where they exist ([details](../data360/README.md)) |
 | Action | Discharge event starts a Flow | The nurse asks the agent. The Flow is designed |
-| Brief | Agent with guideline search | Built: Apex reads Data 360, Claude writes a cited summary, Apex checks it ([details](../agent/README.md)) |
+| Brief | Agent with guideline search | Built: Flow reads Data 360, Claude writes a cited summary, a small Apex check verifies it ([details](../agent/README.md)) |
 | Console | Health Cloud | Custom patient and clinical objects, because the trial org has no Health Cloud licenses ([details](../salesforce/README.md)) |
 | Feedback | Contact and visit outcomes return to Snowflake | Designed |
 

@@ -10,6 +10,7 @@
 | One patient record | Data 360 identity resolution | Custom matching or an enterprise MDM: justified only if one already exists |
 | Care summary | Prompt Builder with Claude on Bedrock | Direct model API: masking and audit would need rebuilding, plus another agreement |
 | Assistant | Agentforce employee agent with four fixed actions | LangGraph: flexible, but we would own permissions, hosting and logs |
+| Agent logic | Agent Script for order and conditions, Flow for data and saving | Apex: the first version used eight classes. It worked, but an admin could not maintain it. One class remains, for the evidence check |
 | Score explanation | Score facts shared through zero copy | A Snowflake function over MCP or its SQL API: another sign-in and a stored token to protect. Still in `07_agent_tool.sql`, unused |
 | Outreach record | Custom `Outreach_Draft__c`, private, with history | Salesforce Task: activities are not enabled on the patient object, and a task has no approve or reject step |
 | Guideline search (designed) | Data 360 retriever | A separate vector store: another system to secure for a few dozen passages |
@@ -30,10 +31,19 @@ Source: <https://www.salesforce.com/company/legal/business-associate-addendum-re
 - **Rules supply the red flags, gaps and score.** The model only writes the summary and call topics. If it fails, nothing important is lost.
 - **The evidence check fails closed.** A blocked summary is replaced by recorded facts and the reason.
 - **The summary model gets no name.** The agent has its own model, which does see names. Salesforce states that masking is off for agents.
-- **Salesforce asks for confirmation before a save,** on top of the agent asking. Two steps are slower, but a wrong save is about a patient.
-- **A separate permission set** grants the four actions and no delete.
+- **A draft can only be saved after its brief was shown in an earlier message.** The first test of the new version opened and saved a brief in one reply, so the nurse agreed before reading it. A script condition now prevents that.
+- **Only Salesforce asks for confirmation before a save.** The agent used to ask as well, which was the same question twice.
+- **A separate permission set** grants the Flows, the check and no delete.
 - **A saved draft keeps a copy of its brief,** so the reviewer sees what was written that day. That copy is PHI held in Salesforce.
 - **The prompt was rebuilt once.** The first template (`Readmission_Brief`, now inactive) stopped accepting its input after a new version was saved as Jinja format. `Readmission_Outreach_Brief` replaced it.
+
+## From Apex to Flow
+
+The agent was first built in Apex because one SQL query could join the Data 360 objects, and it was quick to test. That was the wrong default for a team that wants to stay out of the box, so it was rebuilt on December 30, 2026.
+
+- **Flow reads Data 360 objects directly** with Get Records. It takes several steps where SQL took one.
+- **Name search is narrower.** Get Records matches upper and lower case exactly, so the Flow tries the name as typed and in title case. A name such as McDonald typed in lower case needs the patient ID.
+- **Version 1 and its classes stay in the trial org,** switched off, as a way back. They are not in this repository.
 
 ## Views and saved tables
 
