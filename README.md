@@ -94,7 +94,7 @@ An Agentforce employee agent for nurse care coordinators. It never talks to pati
 | Explain the score | Shows the recorded inputs and points behind the LACE score |
 | Save outreach draft | Saves a draft for the nurse to approve or reject. Sends nothing |
 
-**Rules find the gap, and the model only writes it up.** An Apex check blocks the summary if a sentence has no valid citation, or a number or listed drug its facts do not contain. The nurse then sees the recorded facts instead. [How it works, guardrails and files](agent/README.md)
+**Rules find the gap, and the model only writes it up.** A check blocks the summary if a sentence has no valid citation, or a number or listed drug its facts do not contain. The nurse then sees the recorded facts instead. [How it works, guardrails and files](agent/README.md)
 
 ## Architecture
 
@@ -117,7 +117,7 @@ flowchart TB
   end
   subgraph AF[Agentforce: built]
     direction LR
-    LOOK[Apex lookup] --> PROMPT[Prompt template] --> CHECK[Evidence check] --> AGENT[Agent]
+    LOOK[Flow lookup] --> PROMPT[Prompt template] --> CHECK[Evidence check] --> AGENT[Agent]
   end
   Context -.-> SF
   SF -->|zero copy| D360
@@ -169,7 +169,7 @@ flowchart TB
 
 1. **Snowflake:** run the scripts in order and confirm every check passes. [Steps](snowflake/README.md)
 2. **Data 360:** connect Snowflake with identity provider sign-in, then create the four streams. [Steps](data360/README.md)
-3. **Agent:** add the objects, Apex, prompt and agent. [Steps](agent/README.md#set-it-up)
+3. **Agent:** deploy the Flows, prompt, check and agent. [Steps](agent/README.md#set-it-up)
 4. **Try the live discharge:** follow the [demo script](docs/demo-script.md).
 
 Use trial accounts and the synthetic data only.
@@ -191,4 +191,4 @@ Use trial accounts and the synthetic data only.
 
 ### How AI was used
 
-Claude helped draft the design, SQL, Apex, prompt, sample data and documentation, and helped configure and test the trial accounts. A Claude model also writes the summary inside the agent.
+Claude helped draft the design, SQL, Flows, Apex, prompt, sample data and documentation, and helped configure and test the trial accounts. A Claude model also writes the summary inside the agent.
