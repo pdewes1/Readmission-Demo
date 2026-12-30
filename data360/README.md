@@ -9,7 +9,7 @@ Four streams read Snowflake views live. All use direct access with **acceleratio
 | Readmit Patient | `SHARE.PATIENT` | Profile | `PATIENT_ID` | 41 |
 | Readmit Worklist | `SHARE.WORKLIST` | Other | `ENCOUNTER_ID` | 34 |
 | Readmit Care Gap | `SHARE.CARE_GAP` | Other | `CARE_GAP_ID` | 96 |
-| Readmit Fact | `SHARE.FACT` | Other | `FACT_ID` | 305 |
+| Readmit Fact | `SHARE.FACT` | Other | `FACT_ID` | 475 |
 
 ## Connect to Snowflake
 
@@ -67,9 +67,9 @@ flowchart LR
 | Observation | Care Observation (standard) | Salesforce | 29 |
 | Care gap | Care Gap (custom) | Both | 9 and 96 |
 | Score and due date | Discharge Worklist (custom) | Snowflake | 34 |
-| Cited fact | Clinical Fact (custom) | Snowflake | 305 |
+| Cited fact | Clinical Fact (custom) | Snowflake | 475 |
 
-All 544 records link to exactly one unified person.
+All 714 records link to exactly one unified person.
 
 - **Patient ID** is the patient key for Snowflake and the record ID for Salesforce. A custom `Individual_Id__c` field on Patient links it to Individual.
 - **Dates** use custom date fields, such as `Start_Day__c`, because the standard fields only accept a date and time.
