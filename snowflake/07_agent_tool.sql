@@ -1,4 +1,5 @@
--- 07  The one thing the agent may ask Snowflake: what drove this patient's score?
+-- 07  NOT USED by the agent. Kept as an alternative; the agent reads score facts through Data 360.
+-- The one thing the agent may ask Snowflake: what drove this patient's score?
 -- It returns recorded inputs and points. It does not predict, and it returns no name or MRN.
 use role accountadmin; use database READMIT; use warehouse READMIT_WH;
 

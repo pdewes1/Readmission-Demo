@@ -2,7 +2,7 @@
 
 All patients are invented. Never load real patient data into a trial account.
 
-**Tested in Snowflake on December 29, 2026:** scripts 01 to 06, all 23 checks in `08`, the score-driver function under its own role, the discharge, cancel and reset steps in `09`, and the Data 360 connection with four live streams. **Not run yet:** the MCP server and token options in `07`.
+**Tested in Snowflake on December 29, 2026:** scripts 01 to 06, all 23 checks in `08`, the score-driver function under its own role, the discharge, cancel and reset steps in `09`, and the Data 360 connection with four live streams. **Rerun on December 30, 2026** after score facts were added: all 23 checks pass, with 41 patients, 34 worklist rows, 96 care gaps and 475 facts. **Not run:** the MCP server and token options in `07`, which the agent does not need.
 
 ## Run order
 
@@ -14,10 +14,10 @@ Paste each file into a SQL file in Snowsight Workspaces and choose **Run all** (
 | `02_sample_data.sql` | 12 scripted patients, 6 clinic registrations, 150 background patients |
 | `03_bronze_fhir.sql` | Builds FHIR R4 JSON and lands it raw |
 | `04_silver.sql` | Typed views, a saved table of each, and the pseudonymous patient key |
-| `05_gold.sql` | LACE, care gaps, worklist, cited facts, and the refresh command |
+| `05_gold.sql` | LACE, care gaps, worklist, cited facts (including the points behind each score), and the refresh command |
 | `06_share_with_data360.sql` | Four views for Data 360, plus the login (commented out) |
 | `08_checks.sql` | Every row should say PASS. Stop here if one doesn't |
-| `07_agent_tool.sql` | Score-driver function and MCP server. Leave until the zero-copy link works |
+| `07_agent_tool.sql` | Unused alternative: a score-driver function and MCP server. The agent reads score facts through Data 360 instead |
 | `09_live_demo.sql` | Discharge, cancel and reset. Run one block at a time |
 
 On the day of a demo, rerun `02` and `03`, then run `call READMIT.GOLD.REFRESH_TABLES();` and `08`. All dates move up to today.
@@ -68,9 +68,9 @@ Match on exact birth date, first name, last name and normalized phone.
 | P011 Samuel Reed | Goes home during the live demo |
 | P012 Marta Castillo | No ejection fraction: reports missing data instead of guessing |
 
-## Connecting the agent tool
+## If you ever connect the agent directly
 
-Test this early. Salesforce's example registers MCP servers with an OAuth client ID and secret and no user sign-in. Snowflake's built-in OAuth signs in a user. They may not fit without a separate identity provider.
+**Not used in this build.** Score facts reach the agent through zero copy, so it needs no Snowflake sign-in or token. Salesforce's example registers MCP servers with an OAuth client ID and secret and no user sign-in. Snowflake's built-in OAuth signs in a user. They may not fit without a separate identity provider.
 
 If it isn't working in two hours, use Option B in `07`. The Apex callout is a POST to `/api/v2/statements`:
 

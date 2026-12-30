@@ -195,6 +195,18 @@ select 'F-' || a.appointment_id, a.patient_id, 'Appointment', a.appt_date,
        'Follow-up visit ' || a.status || ' for ' || to_char(a.appt_date,'YYYY-MM-DD')
 from silver.appointment_t a join gold.eligible_discharge_t d on d.patient_id = a.patient_id
 union all
+-- The recorded inputs and points behind each score, so the agent can explain it without a model.
+select 'F-' || d.encounter_id || ':LACE-' || v.part, d.patient_id, 'LaceScore', d.discharge_date,
+       case v.part
+         when 'L' then 'Length of stay: ' || s.los_days || ' days, ' || s.l_pts || ' points'
+         when 'A' then 'Admitted as an emergency: ' || iff(s.is_emergent, 'yes', 'no') || ', ' || s.a_pts || ' points'
+         when 'C' then 'Recorded conditions: ' || s.comorbidity_raw || ' condition points, counted as ' || s.c_pts || ' points'
+         when 'E' then 'Emergency visits in the 180 days before admission: ' || s.ed_visits || ', ' || s.e_pts || ' points'
+         else 'LACE total: ' || s.lace_total || ' points, ' || s.risk_tier || ', version ' || s.model_version end
+from gold.eligible_discharge_t d
+join gold.lace_score_t s on s.encounter_id = d.encounter_id
+cross join (select column1 as part from values ('L'),('A'),('C'),('E'),('TOTAL')) v
+union all
 select 'F-' || g.care_gap_id, g.patient_id, 'CareGapRule', current_date(), g.title || ': ' || g.detail
 from gold.care_gap_t g;
 create or replace table gold.fact_t as select * from gold.fact;

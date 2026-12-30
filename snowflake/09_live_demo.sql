@@ -27,7 +27,7 @@ from silver.latest_resource
 where resource_type = 'Encounter' and resource_id = 'E011' and raw:status::varchar = 'finished';
 call gold.refresh_tables();
 
--- 5. Reset for the next rehearsal: keep only the first version. Also delete his task in Salesforce.
+-- 5. Reset for the next rehearsal: keep only the first version. Also reject any draft saved for him in Salesforce.
 delete from bronze.fhir_resource
 where resource_type = 'Encounter' and resource_id = 'E011'
   and loaded_at > (select min(loaded_at) from bronze.fhir_resource where resource_type = 'Encounter' and resource_id = 'E011');
