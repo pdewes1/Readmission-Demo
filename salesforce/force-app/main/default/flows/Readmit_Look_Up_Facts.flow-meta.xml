@@ -11,7 +11,7 @@
             <assignToReference>result</assignToReference>
             <operator>Assign</operator>
             <value>
-                <stringValue>{!Find_Patient.patientName} ({!Find_Patient.patientRef}): LACE {!Find_Patient.lace}, {!Find_Patient.tier}{!redLines}
+                <stringValue>{!Find_Patient.patientName} ({!Find_Patient.patientRef}): LACE {!Find_Patient.lace}, {!Find_Patient.tier}{!redText}
 Care gaps recorded: {!anyGaps}.
 Everything recorded:{!lines}</stringValue>
             </value>
@@ -27,7 +27,7 @@ Everything recorded:{!lines}</stringValue>
             <operator>Add</operator>
             <value>
                 <stringValue>
-- {!Loop_Facts.Source_Type__c}: {!Loop_Facts.Fact_Text__c} [{!Loop_Facts.Id__c}]</stringValue>
+- {!factLabel}: {!Loop_Facts.Fact_Text__c} [{!Loop_Facts.Id__c}]</stringValue>
             </value>
         </assignmentItems>
         <connector>
@@ -136,7 +136,18 @@ RED FLAG, contact a clinician before outreach: see [F-{!Loop_Red_Flags.Id__c}]</
     <formulas>
         <name>anyGaps</name>
         <dataType>String</dataType>
-        <expression>IF(CONTAINS({!lines}, &quot;- CareGapRule:&quot;), &quot;yes, listed below&quot;, &quot;none&quot;)</expression>
+        <expression>IF(CONTAINS({!lines}, &quot;- Care gap:&quot;), &quot;yes, listed below&quot;, &quot;none&quot;)</expression>
+    </formulas>
+    <formulas>
+        <description>A red flag and a care gap are different things, so each is named</description>
+        <name>factLabel</name>
+        <dataType>String</dataType>
+        <expression>IF({!Loop_Facts.Source_Type__c} = &quot;CareGapRule&quot;, IF(CONTAINS({!Loop_Facts.Id__c}, &quot;:RED-&quot;), &quot;Red flag&quot;, &quot;Care gap&quot;), {!Loop_Facts.Source_Type__c})</expression>
+    </formulas>
+    <formulas>
+        <name>redText</name>
+        <dataType>String</dataType>
+        <expression>IF(ISBLANK({!redLines}), &quot;. Red flags: none.&quot;, {!redLines})</expression>
     </formulas>
     <interviewLabel>Readmit: Look Up Facts {!$Flow.CurrentDateTime}</interviewLabel>
     <label>Readmit: Look Up Facts</label>
