@@ -80,7 +80,7 @@ All in [`salesforce/force-app/main/default`](../salesforce/force-app/main/defaul
 | Folder | What it is |
 |---|---|
 | [`aiAuthoringBundles`](../salesforce/force-app/main/default/aiAuthoringBundles/Care_Coordination_Agent) | Agent Script: instructions, conditions and actions |
-| [`flows`](../salesforce/force-app/main/default/flows) | The five Flows |
+| [`flows`](../salesforce/force-app/main/default/flows) | The five agent Flows, plus two for care alerts |
 | [`genAiPromptTemplates`](../salesforce/force-app/main/default/genAiPromptTemplates) | The prompt, with its earlier versions |
 | [`classes`](../salesforce/force-app/main/default/classes) | The evidence check and its tests |
 | [`objects`](../salesforce/force-app/main/default/objects/Outreach_Draft__c), [`permissionsets`](../salesforce/force-app/main/default/permissionsets) | The draft record and who can use it |
@@ -92,7 +92,8 @@ You need the Data 360 objects ([steps](../data360/README.md)), the `Patient__c` 
 ```bash
 cd salesforce
 sf org login web --alias readmit
-sf project deploy start -o readmit -m CustomObject:Outreach_Draft__c -m ApexClass -m GenAiPromptTemplate
+sf project deploy start -o readmit -m CustomObject:Outreach_Draft__c -m CustomObject:Care_Alert__c -m CustomTab:Care_Alert__c -m ApexClass -m GenAiPromptTemplate
+sf project deploy start -o readmit -m Queue:Readmit_Clinician_Review -m Queue:Readmit_Care_Coordination -m CustomNotificationType:Readmit_Care_Alert
 sf project deploy start -o readmit -m Flow
 sf agent publish authoring-bundle -o readmit -n Care_Coordination_Agent
 sf agent activate -o readmit -n Care_Coordination_Agent
