@@ -35,6 +35,12 @@ insert into ref.care_gap_rule values
  ('RED-DIURETIC','1.0','RED','No active loop diuretic after a heart failure admission','Program protocol: clinician to confirm this is intended'),
  ('DATA-EF','1.0','DATA','No ejection fraction on record, so medication rules could not run','Data quality check');
 
+-- What the guideline says, in our words, for the summary to cite. Only statements checked against a published source. A clinician should own this table.
+create or replace table ref.guideline (guide_id varchar, rule_id varchar, statement varchar, source_url varchar);
+insert into ref.guideline values
+ ('GUIDE-FU7','GAP-FU7','2022 AHA/ACC/HFSA heart failure guideline: an early follow-up visit, generally within 7 days of discharge, is reasonable','https://eguideline.guidelinecentral.com/i/1461930/58'),
+ ('GUIDE-GDMT','GAP-GDMT','2022 AHA/ACC/HFSA heart failure guideline: treatment for reduced ejection fraction includes four medication classes, which are a renin-angiotensin inhibitor, a beta blocker, a mineralocorticoid antagonist and an SGLT2 inhibitor','https://www.acc.org/latest-in-cardiology/ten-points-to-remember/2022/03/29/19/53/2022-aha-acc-hfsa-heart-failure-guideline-gl-hf');
+
 -- Each patient's most recent completed heart failure stay.
 create or replace view gold.index_discharge as
 select encounter_id, patient_id, is_emergent, admit_date, discharge_date, disposition,
@@ -228,6 +234,10 @@ union all
 select 'F-' || g.care_gap_id, g.patient_id, 'CareGapRule', current_date(),
        g.title || ': ' || g.detail || '. Basis: ' || g.basis
 from gold.care_gap_t g
+union all
+-- One guideline statement for each kind of open gap it covers.
+select distinct 'F-' || g.encounter_id || ':' || r.guide_id, g.patient_id, 'Guideline', current_date(), r.statement
+from gold.care_gap_t g join ref.guideline r on r.rule_id = g.rule_id
 union all
 select 'F-' || v.visit_id, v.patient_id, 'Claim', v.visit_date,
        'Emergency visit at ' || c.provider || ' on ' || to_char(v.visit_date,'YYYY-MM-DD') || ', seen only in claims'

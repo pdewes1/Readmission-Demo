@@ -51,6 +51,8 @@ union all select 'notes read', iff((select sum(length(note_text)) from seed.note
 union all select 'claim visits counted once', iff((select listagg(visit_id, ',') within group (order by visit_id) from gold.ed_visit_t where seen_in = 'CLAIM ONLY') = 'CL002,CL003', 'PASS','FAIL')
 union all select 'note findings', iff((select listagg(note_id || ':' || finding_code, ',') within group (order by note_id, finding_code) from silver.note_finding_t)
    = 'N001:SWELLING,N002:ORTHOPNEA,N004:LIVES_ALONE,N006:NOT_TAKING,N009:NO_SCALE,N010:NOT_TAKING,N011:ORTHOPNEA', 'PASS','FAIL')
+union all select 'guideline cited for every gap it covers', iff((select count(distinct g.encounter_id, r.guide_id) from gold.care_gap_t g join ref.guideline r on r.rule_id = g.rule_id)
+    = (select count(*) from share.fact where source_type = 'Guideline') and (select count(*) from share.fact where source_type = 'Guideline') > 0, 'PASS','FAIL')
 union all select 'no note text shared', iff((select count(*) from share.fact where fact_text ilike '%ignore%' or fact_text ilike '%low risk%' or fact_text ilike '%dizziness%') = 0, 'PASS','FAIL')
 union all select 'deid: one row per stay', iff((select count(*) from deid.discharge) = (select count(*) from gold.index_discharge_t), 'PASS','FAIL')
 union all select 'deid: ages capped at 90+', iff((select count(*) from deid.discharge where try_to_number(age) > 89) = 0 and (select count(*) from deid.discharge where age = '90+') > 0, 'PASS','FAIL')
