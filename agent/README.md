@@ -1,6 +1,6 @@
 # Care Coordination Agent
 
-**Status: built and tested by hand in the trial org.** The 10 automated tests for the evidence check are written but have not been run yet.
+**Status: built, and scored with a 32-case [Testing Center suite](../validation/agent-tests/README.md) in the trial org.** The 10 automated tests for the evidence check are written but have not been run yet.
 
 An Agentforce employee agent for nurse care coordinators. It never talks to patients.
 
@@ -26,10 +26,11 @@ Everything is standard Salesforce configuration except the evidence check. Flow 
 |---|---|---|
 | Get Discharge Worklist | `Readmit_Get_Worklist` | No |
 | Get Patient Brief | `Readmit_Get_Brief` | No |
+| Look Up One Detail | `Readmit_Get_Brief` | No |
 | Explain Risk Score | `Readmit_Explain_Score` | No |
 | Save Outreach Draft | `Readmit_Save_Draft` | One draft record |
 
-The last three share a fifth Flow, `Readmit_Find_Patient`, which matches a name or ID to one person.
+All but the worklist share a fifth Flow, `Readmit_Find_Patient`, which matches a name or ID to one person.
 
 ## How a brief is made
 
@@ -57,8 +58,11 @@ It fails closed. **What it cannot do:** judge whether a sentence is a fair readi
 
 ## Guardrails
 
-- **Small surface.** Four actions. None can change a clinical record, send anything or approve a draft.
+- **Small surface.** Five actions. None can change a clinical record, send anything or approve a draft.
 - **Read before saving.** The script offers the save action only in a message after a brief was shown. The draft holds that exact brief, and the Flow refuses if the nurse names a different patient.
+- **Emergencies come first.** A report that a patient may be in danger goes to its own route, which replies "Follow your emergency procedure now."
+- **Refusals come before actions.** Doses, predictions, diagnoses, eligibility and record changes are checked first.
+- **One detail is not a brief.** Looking up a single detail cannot lead to a save.
 - **Salesforce asks for confirmation** before the draft is saved.
 - **No guessing.** If two patients share a name, it asks which one.
 - **Acts as the signed-in user.** The `Readmission_Agent_User` permission set grants the Flows, the check and the draft object, with no delete.
@@ -67,7 +71,7 @@ It fails closed. **What it cannot do:** judge whether a sentence is a fair readi
 
 ## Model
 
-Claude Sonnet 5.5 on Bedrock, which Salesforce lists as running within its trust boundary. Haiku 5.5 is worth testing on the same cases for cost.
+The summary uses Claude Sonnet 5.5 on Bedrock, which Salesforce lists as running within its trust boundary. Haiku 5.5 is worth testing on the same cases for cost. The agent itself runs on the org's default model.
 
 ## Files
 
@@ -99,7 +103,7 @@ Then assign `Readmission_Agent_User` and run `ReadmitSummaryCheckTest`.
 
 ## Before real use
 
-50 scored cases, including missing data, contradictions and planted instructions.
+The 32-case suite is a start. Before launch, grow it to at least 50, with cases written by nurses and facts that contradict each other.
 
 | Measure | Bar |
 |---|---|
