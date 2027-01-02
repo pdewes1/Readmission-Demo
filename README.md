@@ -75,15 +75,18 @@ The data foundation, the agent and the care alerts are built. Alerts run on dema
 | Live discharge showing up in Data 360 | **Built** |
 | Least-privilege roles | **Built** |
 | Patient and clinical records in Salesforce | **Built** as custom objects, because the trial has no Health Cloud licenses |
-| Care Coordination Agent, with a cited brief and an evidence check | **Built**, scored with 32 [Testing Center cases](validation/agent-tests/README.md); Apex tests not run yet |
+| Care Coordination Agent, with a cited brief and an evidence check | **Built**, scored with 34 [Testing Center cases](validation/agent-tests/README.md); Apex tests not run yet |
 | Outreach drafts a nurse approves or rejects | **Built** |
 | Salesforce records streaming into Data 360 | **Built**, six streams |
 | Identity resolution in Data 360 | **Built**: 76 patient records became 36 people |
 | Clinical records linked to the unified person | **Built**: all 714 records link to one person each |
 | Care gap alerts, with red flags routed to a clinician queue | **Built**, run on demand |
 | Alerts that start on a schedule or from a discharge, guideline search | Designed. A daily schedule was tested and failed on access |
-| Claims, social needs, HL7 v2 messages, clinical notes, a de-identified data set | Not built |
-| EHR, claims, MuleSoft, Health Cloud licenses | Production context, not built |
+| Claims, social needs and clinical notes, as FHIR | **Built** with invented data |
+| HL7 v2 discharge feed (ADT), with bad messages refused | **Built** |
+| De-identified data set for analysts | **Built**; needs an expert's review |
+| Log of who read patient data, and why | **Built** in Snowflake |
+| A live EHR, a health plan feed, MuleSoft, Health Cloud licenses | Production context, not built |
 
 ## Care Coordination Agent
 
@@ -105,10 +108,11 @@ An Agentforce employee agent for nurse care coordinators. It never talks to pati
 flowchart TB
   subgraph Context[Production context, not built]
     direction LR
-    EHR[EHR, claims, discharge events] -.-> MULE[MuleSoft]
+    EHR[EHR, health plan] -.-> MULE[MuleSoft]
   end
   subgraph SF[Snowflake: built]
     direction LR
+    ADT[HL7 v2 discharge messages] --> BRONZE
     BRONZE[Raw FHIR JSON] --> SILVER[Typed tables] --> GOLD[LACE score, care gaps, cited facts]
     GOLD --> SHARE[Four shared views]
   end
@@ -162,7 +166,7 @@ flowchart TB
 
 **The answer: yes.** The patient was absent before discharge. After it, the next Data 360 query returned a LACE score of 14, high risk and five care gaps. Row counts matched Snowflake on all four streams.
 
-- **23 of 23 checks pass:** 12 scripted patients, 4 key checks and 7 data-integrity checks.
+- **35 of 35 checks pass:** scripted patients, keys, data integrity, claims, notes and de-identification.
 - **The access boundary holds:** the Data 360 role reads the shared views and is refused the clinical tables.
 - **What it doesn't show:** clinical benefit, prediction accuracy or performance at scale.
 
