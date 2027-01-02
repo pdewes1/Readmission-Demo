@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Flow xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>68.0</apiVersion>
+    <description>Off. Would run the alert Flow daily. Scheduled Flows run as the Automated Process user, which has no Data 360 access.</description>
+    <environments>Default</environments>
+    <interviewLabel>Readmit: Raise Alerts Daily {!$Flow.CurrentDateTime}</interviewLabel>
+    <label>Readmit: Raise Alerts Daily</label>
+    <processMetadataValues>
+        <name>BuilderType</name>
+        <value>
+            <stringValue>LightningFlowBuilder</stringValue>
+        </value>
+    </processMetadataValues>
+    <processMetadataValues>
+        <name>CanvasMode</name>
+        <value>
+            <stringValue>AUTO_LAYOUT_CANVAS</stringValue>
+        </value>
+    </processMetadataValues>
+    <processType>AutoLaunchedFlow</processType>
+    <start>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <connector>
+            <targetReference>Raise_Alerts</targetReference>
+        </connector>
+        <schedule>
+            <frequency>Daily</frequency>
+            <startDate>2027-01-01</startDate>
+            <startTime>06:00:00.000Z</startTime>
+        </schedule>
+        <triggerType>Scheduled</triggerType>
+    </start>
+    <status>Draft</status>
+    <subflows>
+        <name>Raise_Alerts</name>
+        <label>Raise Alerts</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <flowName>Readmit_Raise_Alerts</flowName>
+    </subflows>
+</Flow>
