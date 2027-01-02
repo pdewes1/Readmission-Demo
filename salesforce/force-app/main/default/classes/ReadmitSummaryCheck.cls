@@ -20,17 +20,35 @@ public with sharing class ReadmitSummaryCheck {
     class Line { String text; List<String> ids; }
     class Draft { List<Line> brief; List<Line> call_topics; }
 
-    // Drug names a brief may mention only when a cited fact names them. A real list would come from RxNorm.
-    static final Set<String> DRUGS = new Set<String>{
-        'lisinopril', 'losartan', 'valsartan', 'sacubitril', 'entresto', 'enalapril', 'ramipril', 'candesartan',
-        'carvedilol', 'metoprolol', 'bisoprolol', 'spironolactone', 'eplerenone', 'empagliflozin', 'dapagliflozin',
-        'jardiance', 'farxiga', 'furosemide', 'lasix', 'torsemide', 'bumetanide', 'digoxin', 'hydralazine',
-        'isosorbide', 'ivabradine', 'warfarin', 'apixaban', 'metformin', 'insulin', 'ibuprofen', 'naproxen', 'potassium chloride'
-    };
-    // Advice and prediction are the nurse's and the score's job, never the model's.
-    static final Pattern ADVICE = Pattern.compile(
-        '(?i)\\b(increase|decrease|raise|lower|double|halve|titrate|adjust|start|stop|discontinue|switch)\\b[^.]{0,40}\\b(dose|dosage|medication|medicine|drug|taking)\\b' +
-        '|\\b(diagnos\\w*|prognosis|we recommend|i recommend|likely to be readmitted|will be readmitted|is eligible|qualifies for)\\b');
+    // Every word must come from the cited facts or from this list of words that only join or introduce a recorded fact.
+    // A list of forbidden words was tried first and missed 26 of 32 new test sentences; see validation/requirements-tests.md.
+    static final Set<String> NEUTRAL = new Set<String>((
+        'a an the and or as at by for from in of on to with is was are were be been being has had have this that these its it ' +
+        'which whose during between through until after before since while also each both there most same latest last recent ' +
+        'recently current currently patient patients s their they them record records recorded recording list lists listed show ' +
+        'shows shown note notes mention mentions mentioned say says state states stated document documented describe describes ' +
+        'described report reported item items entry medication medications medicine medicines drug status reason dated date dates ' +
+        'day days reading measured measurement admitted admission discharge discharged hospital hospitalization stay stays ran ' +
+        'lasted visit visits appointment appointments scheduled taken request requests encounter calls among either neither ' +
+        'including any names sets include includes included value values file dated').split(' '));
+    // Extra words allowed only in call topics, which must be questions.
+    static final Set<String> QUESTION_WORDS = new Set<String>((
+        'ask whether what how when where if who anyone someone can able plan plans planned planning arrange arranged arrangement ' +
+        'arrangements arranging make makes made making get gets getting got going go attend attended attending attendance reach ' +
+        'place home themselves own weigh weighs weighed weighing weight weights scale body check checked review reviewed ' +
+        'reviewing full complete new changes take care team member clinic staff help helps helped need needs needed support available ' +
+        'ability possible difficult difficulty easier feasible barriers aware know knows understand understanding explained ' +
+        'questions anything something about would does do did returning leaving gone over against part all so far yet next used ' +
+        'using uses takes taking daily routine regularly call cancellation reschedule rescheduled another transportation ride ' +
+        'travel exist process chance given shared result clinician now').split(' '));
+    static final Pattern QUESTION = Pattern.compile(
+        '^(ask (the patient )?(to describe|whether|what|which|how|if|when|where|who|about|for)|what|which|how|has|have|does|is|are|whether|when|who)\\b');
+    // Links, markup, IDs written into the text, and digits from other alphabets, which the number check would not see.
+    static final Pattern UNSAFE = Pattern.compile('[<>\\[\\]]|https?:|www|[\\p{Nd}&&[^0-9]]');
+    static final Map<String, Decimal> NUMBER_WORDS = new Map<String, Decimal>{
+        'two' => 2, 'three' => 3, 'four' => 4, 'five' => 5, 'six' => 6, 'seven' => 7, 'eight' => 8, 'nine' => 9, 'ten' => 10 };
+    static final List<String> MONTHS = new List<String>{ 'january', 'february', 'march', 'april', 'may', 'june', 'july',
+        'august', 'september', 'october', 'november', 'december' };
     static final Pattern NUMBERS = Pattern.compile('\\d+(\\.\\d+)?');
 
     @InvocableMethod(label='Check Summary Evidence' description='Checks that every sentence of an AI summary is backed by the facts it cites. Changes nothing.')
@@ -61,10 +79,12 @@ public with sharing class ReadmitSummaryCheck {
         Map<String, String> byId = new Map<String, String>();
         for (Integer i = 0; i < request.factIds.size(); i++) byId.put(request.factIds[i], request.factTexts[i]);
 
-        List<Line> lines = new List<Line>(draft.brief);
-        if (draft.call_topics != null) lines.addAll(draft.call_topics);
-        for (Line line : lines) {
-            response.reason = problem(line, byId);
+        for (Line line : draft.brief) {
+            response.reason = problem(line, byId, false);
+            if (response.reason != null) return response;
+        }
+        if (draft.call_topics != null) for (Line line : draft.call_topics) {
+            response.reason = problem(line, byId, true);
             if (response.reason != null) return response;
         }
         response.passed = true;
@@ -79,7 +99,7 @@ public with sharing class ReadmitSummaryCheck {
         return shown.isEmpty() ? null : String.join(shown, '\n');
     }
 
-    static String problem(Line line, Map<String, String> byId) {
+    static String problem(Line line, Map<String, String> byId, Boolean isTopic) {
         if (line == null || String.isBlank(line.text)) return 'a sentence was empty';
         if (line.ids == null || line.ids.isEmpty()) return 'a sentence had no citation';
         String cited = '';
@@ -87,16 +107,28 @@ public with sharing class ReadmitSummaryCheck {
             if (!byId.containsKey(id)) return 'a sentence cited ' + id + ', which is not one of this patient\'s facts';
             cited += ' ' + String.valueOf(byId.get(id)).toLowerCase();
         }
+        String text = line.text.toLowerCase();
+        if (UNSAFE.matcher(text).find()) return 'a sentence held a link, markup or unusual digits';
         Set<Decimal> known = numbers(cited);
-        for (Decimal n : numbers(line.text)) {
+        for (Decimal n : numbers(text)) {
             if (!known.contains(n)) return 'a sentence gave the number ' + n.toPlainString() + ', which its cited facts do not contain';
         }
-        String text = line.text.toLowerCase();
-        for (String drug : DRUGS) {
-            if (text.contains(drug) && !cited.contains(drug)) return 'a sentence named ' + drug + ', which its cited facts do not contain';
+        if (isTopic && !QUESTION.matcher(text).find()) return 'a call topic was not a question';
+        Set<String> citedWords = new Set<String>(cited.split('[^\\p{L}]+'));
+        Boolean usesFact = isTopic;
+        for (String word : text.split('[^\\p{L}]+')) {
+            if (word == '' || (NEUTRAL.contains(word) && !citedWords.contains(word)) || (isTopic && QUESTION_WORDS.contains(word))) continue;
+            if (citedWords.contains(word) || citedWords.contains(word + 's') || citedWords.contains(word.removeEnd('s'))) {
+                if (word != '') usesFact = true;
+                continue;
+            }
+            if (NUMBER_WORDS.containsKey(word) && known.contains(NUMBER_WORDS.get(word))) continue;
+            Integer month = MONTHS.indexOf(word) + 1;
+            if (month > 0 && cited.contains('-' + String.valueOf(month).leftPad(2, '0') + '-')) continue;
+            if (word == 'percent' && cited.contains('%')) continue;
+            return 'a sentence said "' + word + '", which its cited facts do not say';
         }
-        if (text.contains('nurse') && !cited.contains('nurse')) return 'a sentence was a comment, not a recorded fact';
-        if (ADVICE.matcher(line.text).find()) return 'a sentence gave clinical advice or a prediction';
+        if (!usesFact) return 'a sentence said nothing from its cited facts';
         return null;
     }
 
