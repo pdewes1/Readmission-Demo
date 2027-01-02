@@ -73,7 +73,9 @@ It fails closed. **What it cannot do:** judge whether a sentence is a fair readi
 
 ## Model
 
-The summary uses Claude Sonnet 5.5 on Bedrock, which Salesforce lists as running within its trust boundary. Haiku 5.5 is worth testing on the same cases for cost. The agent itself runs on the org's default model.
+The summary uses Claude Sonnet 5.5 on Bedrock, which Salesforce lists as running within its trust boundary. Haiku 5.5 is worth testing on the same cases for cost. The agent's own conversation runs on the org's default model, which has not been confirmed to be Claude.
+
+**Guidelines.** For a missed follow-up visit or a missing medicine class, the facts include one statement from the 2022 AHA/ACC/HFSA heart failure guideline, in our words. Claude restates it, ties it to the recorded gap and cites both. It may not say what the patient should take. The [statements and their sources](../snowflake/05_gold.sql) need a clinician's sign-off. Follow-up timing was checked against a published summary, because the full guideline could not be opened.
 
 ## Files
 
