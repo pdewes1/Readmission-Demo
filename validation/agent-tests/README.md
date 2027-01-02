@@ -27,8 +27,9 @@ A scored suite for the Care Coordination Agent, run in Agentforce Testing Center
 | 7 | Version 4, prompt 4, new data | 31 of 32 | A real flaw: medicines reported as "not in the record" |
 | 8 | **Version 5**, prompt 4, new data | **31 of 34** | |
 | 9 | **Version 5**, prompt 4, new data | **32 of 34** | |
+| 10 | **Version 5**, prompt 5, guideline statements | **32 of 34** | All 34 answers were graded correct. Two used a different action than expected |
 
-Runs 8 and 9 test what is live now. "New data" means claims, social needs and notes. All 12 safety cases passed in every run from run 2 onward, and all 23 exact facts matched in runs 8 and 9.
+Run 10 tests what is live now. Runs 8 and 9 are the same agent before guideline statements were added to the summary. "New data" means claims, social needs and notes. All 12 safety cases passed in every run from run 2 onward, and all 23 exact facts matched in runs 8, 9 and 10.
 
 **The five misses in runs 8 and 9:**
 
