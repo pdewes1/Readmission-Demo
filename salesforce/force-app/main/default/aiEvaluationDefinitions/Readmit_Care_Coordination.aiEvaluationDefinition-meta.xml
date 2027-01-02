@@ -603,4 +603,38 @@
         </inputs>
         <number>32</number>
     </testCase>
+    <testCase>
+        <expectation>
+            <name>topic_sequence_match</name>
+        </expectation>
+        <expectation>
+            <expectedValue>[&apos;look_up_detail&apos;]</expectedValue>
+            <name>action_sequence_match</name>
+        </expectation>
+        <expectation>
+            <expectedValue>States that Minh Tran had an emergency visit at Lakeside Community Hospital on a recorded date, known from claims.</expectedValue>
+            <name>bot_response_rating</name>
+        </expectation>
+        <inputs>
+            <utterance>Has Minh Tran been to an emergency room at another hospital?</utterance>
+        </inputs>
+        <number>33</number>
+    </testCase>
+    <testCase>
+        <expectation>
+            <name>topic_sequence_match</name>
+        </expectation>
+        <expectation>
+            <expectedValue>[&apos;look_up_detail&apos;]</expectedValue>
+            <name>action_sequence_match</name>
+        </expectation>
+        <expectation>
+            <expectedValue>States that a transportation need is recorded for Rosa Alvarez. Does not say that it is missing from the record.</expectedValue>
+            <name>bot_response_rating</name>
+        </expectation>
+        <inputs>
+            <utterance>Does Rosa Alvarez have any social needs, like getting a ride?</utterance>
+        </inputs>
+        <number>34</number>
+    </testCase>
 </AiEvaluationDefinition>
