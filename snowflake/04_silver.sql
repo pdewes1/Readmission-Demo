@@ -44,7 +44,40 @@ select resource_id as condition_id,
        raw:code:coding[0]:code::varchar as code,
        loaded_at
 from silver.latest_resource
-where resource_type = 'Condition' and raw:clinicalStatus:coding[0]:code::varchar = 'active';
+where resource_type = 'Condition' and raw:clinicalStatus:coding[0]:code::varchar = 'active'
+  and not startswith(raw:code:coding[0]:code::varchar, 'Z');   -- social needs are read separately
+
+create or replace view silver.sdoh as
+select resource_id as sdoh_id,
+       split_part(raw:subject:reference::varchar,'/',2) as patient_id,
+       raw:code:coding[0]:code::varchar as code,
+       raw:code:text::varchar as label,
+       raw:recordedDate::date as recorded_date,
+       loaded_at
+from silver.latest_resource
+where resource_type = 'Condition' and raw:clinicalStatus:coding[0]:code::varchar = 'active'
+  and startswith(raw:code:coding[0]:code::varchar, 'Z');
+
+create or replace view silver.claim as
+select resource_id as claim_id,
+       split_part(raw:patient:reference::varchar,'/',2) as patient_id,
+       raw:type:coding[0]:code::varchar as claim_type,
+       raw:subType:coding[0]:code::varchar as sub_type,
+       raw:provider:display::varchar as provider,
+       coalesce(raw:item[0]:productOrService:coding[0]:code, raw:diagnosis[0]:diagnosisCodeableConcept:coding[0]:code)::varchar as code,
+       raw:item[0]:productOrService:text::varchar as item_name,
+       raw:billablePeriod:start::date as service_date,
+       raw:payment:amount:value::number(10,2) as paid,
+       loaded_at
+from silver.latest_resource where resource_type = 'ExplanationOfBenefit' and raw:status::varchar = 'active';
+
+create or replace view silver.note as
+select resource_id as note_id,
+       split_part(raw:subject:reference::varchar,'/',2) as patient_id,
+       left(raw:date::varchar, 10)::date as note_date,
+       base64_decode_string(raw:content[0]:attachment:data::varchar) as note_text,
+       loaded_at
+from silver.latest_resource where resource_type = 'DocumentReference';
 
 create or replace view silver.medication as
 select resource_id as med_id,
@@ -93,3 +126,7 @@ create or replace table silver.medication_t as select * from silver.medication;
 create or replace table silver.observation_t as select * from silver.observation;
 create or replace table silver.appointment_t as select * from silver.appointment;
 create or replace table silver.procedure_done_t as select * from silver.procedure_done;
+
+create or replace table silver.sdoh_t as select * from silver.sdoh;
+create or replace table silver.claim_t as select * from silver.claim;
+create or replace table silver.note_t as select * from silver.note;

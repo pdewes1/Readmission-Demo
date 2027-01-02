@@ -45,6 +45,20 @@ from (select e.*, row_number() over (partition by patient_id order by discharge_
 where rn = 1;
 create or replace table gold.index_discharge_t as select * from gold.index_discharge;
 
+-- Every emergency visit once: the hospital's own, plus visits seen only in claims.
+-- A claim within a day of a recorded visit is treated as the same visit.
+create or replace view gold.ed_visit as
+select patient_id, encounter_id as visit_id, admit_date as visit_date, 'HOSPITAL' as seen_in
+from silver.encounter_t where enc_class = 'EMER'
+union all
+select c.patient_id, c.claim_id, c.service_date, 'CLAIM ONLY'
+from silver.claim_t c
+where c.sub_type = 'emergency'
+  and not exists (select 1 from silver.encounter_t e
+                  where e.patient_id = c.patient_id and e.enc_class = 'EMER'
+                    and abs(datediff('day', e.admit_date, c.service_date)) <= 1);
+create or replace table gold.ed_visit_t as select * from gold.ed_visit;
+
 create or replace view gold.lace_score as
 with comorbid as (           -- highest points once per condition family
   select patient_id, sum(points) as pts
@@ -54,9 +68,9 @@ with comorbid as (           -- highest points once per condition family
   group by patient_id),
 ed as (                      -- six months before admission; the visit that led to it does not count
   select d.patient_id, count(*) as visits
-  from gold.index_discharge_t d join silver.encounter_t e on e.patient_id = d.patient_id
-  where e.enc_class = 'EMER' and e.admit_date < d.admit_date
-    and datediff('day', e.admit_date, d.admit_date) <= 180
+  from gold.index_discharge_t d join gold.ed_visit_t e on e.patient_id = d.patient_id
+  where e.visit_date < d.admit_date
+    and datediff('day', e.visit_date, d.admit_date) <= 180
   group by d.patient_id),
 points as (
   select d.encounter_id, d.patient_id, d.los_days, d.is_emergent, d.loaded_at,
@@ -202,13 +216,38 @@ select 'F-' || d.encounter_id || ':LACE-' || v.part, d.patient_id, 'LaceScore', 
          when 'A' then 'Admitted as an emergency: ' || iff(s.is_emergent, 'yes', 'no') || ', ' || s.a_pts || ' points'
          when 'C' then 'Recorded conditions: ' || s.comorbidity_raw || ' condition points, counted as ' || s.c_pts || ' points'
          when 'E' then 'Emergency visits in the 180 days before admission: ' || s.ed_visits || ', ' || s.e_pts || ' points'
+              || iff(coalesce(o.n,0) > 0, ' (' || o.n || ' seen only in claims)', '')
          else 'LACE total: ' || s.lace_total || ' points, ' || s.risk_tier || ', version ' || s.model_version end
 from gold.eligible_discharge_t d
 join gold.lace_score_t s on s.encounter_id = d.encounter_id
+left join (select x.encounter_id, count(*) as n from gold.eligible_discharge_t x join gold.ed_visit_t v on v.patient_id = x.patient_id
+           where v.seen_in = 'CLAIM ONLY' and v.visit_date < x.admit_date and datediff('day', v.visit_date, x.admit_date) <= 180
+           group by x.encounter_id) o on o.encounter_id = d.encounter_id
 cross join (select column1 as part from values ('L'),('A'),('C'),('E'),('TOTAL')) v
 union all
-select 'F-' || g.care_gap_id, g.patient_id, 'CareGapRule', current_date(), g.title || ': ' || g.detail
-from gold.care_gap_t g;
+select 'F-' || g.care_gap_id, g.patient_id, 'CareGapRule', current_date(),
+       g.title || ': ' || g.detail || '. Basis: ' || g.basis
+from gold.care_gap_t g
+union all
+select 'F-' || v.visit_id, v.patient_id, 'Claim', v.visit_date,
+       'Emergency visit at ' || c.provider || ' on ' || to_char(v.visit_date,'YYYY-MM-DD') || ', seen only in claims'
+from gold.ed_visit_t v join silver.claim_t c on c.claim_id = v.visit_id
+join gold.eligible_discharge_t d on d.patient_id = v.patient_id
+where v.seen_in = 'CLAIM ONLY'
+union all
+select 'F-' || c.claim_id, c.patient_id, 'Claim', c.service_date,
+       'Pharmacy claim: ' || c.item_name || ' filled on ' || to_char(c.service_date,'YYYY-MM-DD')
+from silver.claim_t c join gold.eligible_discharge_t d on d.patient_id = c.patient_id
+where c.claim_type = 'pharmacy'
+union all
+select 'F-' || s.sdoh_id, s.patient_id, 'SocialNeed', s.recorded_date,
+       'Social need recorded on ' || to_char(s.recorded_date,'YYYY-MM-DD') || ': ' || s.label
+from silver.sdoh_t s join gold.eligible_discharge_t d on d.patient_id = s.patient_id
+union all
+-- A fixed sentence, never the note's own words.
+select 'F-' || n.note_id || ':' || n.finding_code, n.patient_id, 'NoteFinding', n.note_date,
+       'Note of ' || to_char(n.note_date,'YYYY-MM-DD') || ' mentions: ' || n.label
+from silver.note_finding_t n join gold.eligible_discharge_t d on d.patient_id = n.patient_id;
 create or replace table gold.fact_t as select * from gold.fact;
 
 -- Run after any new data, and each morning, because the rules depend on today's date.
@@ -223,7 +262,12 @@ begin
   insert overwrite into silver.observation_t select * from silver.observation;
   insert overwrite into silver.appointment_t select * from silver.appointment;
   insert overwrite into silver.procedure_done_t select * from silver.procedure_done;
+  insert overwrite into silver.sdoh_t select * from silver.sdoh;
+  insert overwrite into silver.claim_t select * from silver.claim;
+  insert overwrite into silver.note_t select * from silver.note;
+  insert overwrite into silver.note_finding_t select * from silver.note_finding;
   insert overwrite into gold.index_discharge_t select * from gold.index_discharge;
+  insert overwrite into gold.ed_visit_t select * from gold.ed_visit;
   insert overwrite into gold.lace_score_t select * from gold.lace_score;
   insert overwrite into gold.eligible_discharge_t select * from gold.eligible_discharge;
   insert overwrite into gold.care_gap_t select * from gold.care_gap;

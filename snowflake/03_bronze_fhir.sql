@@ -68,3 +68,36 @@ select 'Procedure', procedure_id, 'HOSPITAL', object_construct(
   'subject', object_construct('reference','Patient/'||patient_id),
   'performedDateTime', to_char(dateadd('day',-done_ago,current_date()),'YYYY-MM-DD'))
 from seed.procedure_done;
+
+
+insert into bronze.fhir_resource (resource_type, resource_id, source_system, raw)
+select 'ExplanationOfBenefit', claim_id, 'PAYER', object_construct(
+  'resourceType','ExplanationOfBenefit','id',claim_id,'status','active','use','claim','outcome','complete',
+  'type', object_construct('coding',array_construct(object_construct('system','http://terminology.hl7.org/CodeSystem/claim-type','code',claim_type))),
+  'subType', iff(sub_type is null, null, object_construct('coding',array_construct(object_construct('code',sub_type)))),
+  'patient', object_construct('reference','Patient/'||patient_id),
+  'billablePeriod', object_construct('start',to_char(dateadd('day',-service_ago,current_date()),'YYYY-MM-DD')),
+  'provider', object_construct('display',provider),
+  'diagnosis', iff(claim_type = 'pharmacy', null, array_construct(object_construct('sequence',1,'diagnosisCodeableConcept',object_construct('coding',array_construct(object_construct('system','http://hl7.org/fhir/sid/icd-10-cm','code',code)))))),
+  'item', iff(claim_type = 'pharmacy', array_construct(object_construct('sequence',1,'productOrService',object_construct('text',item_name,'coding',array_construct(object_construct('system','http://www.nlm.nih.gov/research/umls/rxnorm','code',code))))), null),
+  'payment', object_construct('amount',object_construct('value',paid,'currency','USD')))
+from seed.claim;
+
+insert into bronze.fhir_resource (resource_type, resource_id, source_system, raw)
+select 'Condition', sdoh_id, 'HOSPITAL', object_construct(
+  'resourceType','Condition','id',sdoh_id,
+  'clinicalStatus', object_construct('coding',array_construct(object_construct('code','active'))),
+  'category', array_construct(object_construct('coding',array_construct(object_construct('system','http://hl7.org/fhir/us/sdoh-clinicalcare/CodeSystem/SDOHCC-CodeSystemTemporaryCodes','code','sdoh-category-unspecified')))),
+  'code', object_construct('text',label,'coding',array_construct(object_construct('system','http://hl7.org/fhir/sid/icd-10-cm','code',code))),
+  'subject', object_construct('reference','Patient/'||patient_id),
+  'recordedDate', to_char(dateadd('day',-recorded_ago,current_date()),'YYYY-MM-DD'))
+from seed.sdoh;
+
+insert into bronze.fhir_resource (resource_type, resource_id, source_system, raw)
+select 'DocumentReference', note_id, 'HOSPITAL', object_construct(
+  'resourceType','DocumentReference','id',note_id,'status','current',
+  'type', object_construct('text','Telephone note'),
+  'subject', object_construct('reference','Patient/'||patient_id),
+  'date', to_char(dateadd('day',-note_ago,current_date()),'YYYY-MM-DD')||'T15:00:00Z',
+  'content', array_construct(object_construct('attachment',object_construct('contentType','text/plain','data',base64_encode(note_text)))))
+from seed.note;

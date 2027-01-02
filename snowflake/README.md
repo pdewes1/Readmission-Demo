@@ -2,7 +2,7 @@
 
 All patients are invented. Never load real patient data into a trial account.
 
-**Tested in Snowflake on December 29, 2026:** scripts 01 to 06, all 23 checks in `08`, the score-driver function under its own role, the discharge, cancel and reset steps in `09`, and the Data 360 connection with four live streams. **Rerun on December 30, 2026** after score facts were added: all 23 checks pass, with 41 patients, 34 worklist rows, 96 care gaps and 475 facts. **Not run:** the MCP server and token options in `07`, which the agent does not need.
+**Tested in Snowflake on December 29, 2026:** scripts 01 to 06, all 23 checks in `08`, the score-driver function under its own role, the discharge, cancel and reset steps in `09`, and the Data 360 connection with four live streams. **Rerun on December 30, 2026** after score facts were added: all 23 checks pass, with 41 patients, 34 worklist rows, 96 care gaps and 475 facts. **January 2, 2027:** claims, social needs, notes, the discharge feed, the de-identified view and the audit view were added. All 35 checks pass and facts are now 490. **Not run:** the MCP server and token options in `07`, which the agent does not need.
 
 ## Run order
 
@@ -14,8 +14,12 @@ Paste each file into a SQL file in Snowsight Workspaces and choose **Run all** (
 | `02_sample_data.sql` | 12 scripted patients, 6 clinic registrations, 150 background patients |
 | `03_bronze_fhir.sql` | Builds FHIR R4 JSON and lands it raw |
 | `04_silver.sql` | Typed views, a saved table of each, and the pseudonymous patient key |
+| `04b_clinical_notes.sql` | Finds five coded findings in note text |
 | `05_gold.sql` | LACE, care gaps, worklist, cited facts (including the points behind each score), and the refresh command |
 | `06_share_with_data360.sql` | Four views for Data 360, plus the login (commented out) |
+| `10_adt_feed.sql` | HL7 v2 discharge feed: checks each message, then writes FHIR |
+| `11_deidentify.sql` | De-identified view and its analyst role |
+| `12_audit.sql` | Who read patient data, and why |
 | `08_checks.sql` | Every row should say PASS. Stop here if one doesn't |
 | `07_agent_tool.sql` | Unused alternative: a score-driver function and MCP server. The agent reads score facts through Data 360 instead |
 | `09_live_demo.sql` | Discharge, cancel and reset. Run one block at a time |
@@ -64,7 +68,8 @@ Match on exact birth date, first name, last name and normalized phone.
 | P005 Carl Bennett | Missing drug class with a recorded reason, so no gap |
 | P006 Samir Haddad | Red flag: diuretic stopped and not replaced |
 | P007, P008 | Hospice, and discharged 45 days ago: both left off the list |
-| P009, P010 | LACE 10 and 9, either side of the high-risk line |
+| P009 Dana Whitfield | No weight recorded, and a note says there is no scale at home |
+| P010 Minh Tran | LACE 9 becomes 10 because of an emergency visit seen only in claims |
 | P011 Samuel Reed | Goes home during the live demo |
 | P012 Marta Castillo | No ejection fraction: reports missing data instead of guessing |
 
