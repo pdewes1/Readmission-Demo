@@ -8,7 +8,7 @@ Clinical data stays in one governed store. Salesforce receives only what a coord
 
 | Step | Production | This build |
 |---|---|---|
-| Intake | MuleSoft validates HL7 v2 and FHIR, and drops unneeded PHI | Invented FHIR R4 JSON loaded by script |
+| Intake | MuleSoft validates HL7 v2 and FHIR, and drops unneeded PHI | Invented FHIR R4 JSON loaded by script. HL7 v2 discharge messages are checked and turned into FHIR by a [procedure](../snowflake/10_adt_feed.sql) |
 | Raw | Append-only JSON with source and load time | Same (`BRONZE`) |
 | Typed | Latest version of each resource | Same (`SILVER`) |
 | Curated | LACE, care gaps, worklist, cited facts | Same (`GOLD`), refreshed by one procedure |
@@ -27,7 +27,19 @@ Clinical data stays in one governed store. Salesforce receives only what a coord
 | `SHARE.PATIENT` | `PATIENT_ID` | 41 | Identity and contact details for people being worked, plus clinic registrations to match |
 | `SHARE.WORKLIST` | `ENCOUNTER_ID` | 34 | Who to call, by when, and in what order |
 | `SHARE.CARE_GAP` | `CARE_GAP_ID` | 96 | Each gap with its rule ID, version and basis |
-| `SHARE.FACT` | `FACT_ID` | 475 | One citable sentence per recorded fact, including the points behind each score |
+| `SHARE.FACT` | `FACT_ID` | 490 | One citable sentence per recorded fact, including the points behind each score |
+
+## What each source adds
+
+| Source | Used for |
+|---|---|
+| EHR (FHIR R4) | LACE, care gaps and most facts |
+| Discharge feed (HL7 v2 ADT) | Admissions, discharges and cancelled discharges |
+| Claims (FHIR ExplanationOfBenefit) | Emergency visits elsewhere, which count toward LACE, and pharmacy fills |
+| Social needs (FHIR Condition, Z codes) | Facts for the brief. They do not change the score |
+| Clinical notes (FHIR DocumentReference) | Five coded findings. The note text stays in Snowflake |
+
+**Claims changed a decision.** Minh Tran scores 9 from hospital data. A claim shows an emergency visit at another hospital, which makes it 10, the high-risk line. Claims often arrive weeks late, so a missing claim is never treated as proof that something did not happen.
 
 ## Identity resolution
 
@@ -47,7 +59,8 @@ Every change arrives as a new version and the old one is kept. Cancelling a disc
 
 | Step | Time |
 |---|---|
-| Recalculate all tables after a discharge | 7 to 9 seconds |
+| Recalculate all tables after a discharge | 9 to 16 seconds |
+| Check a discharge message and write it as FHIR | 3 to 4 seconds, once 11 |
 | Query the worklist from Data 360 | About 1 second |
 | Agent reply | About 15 to 30 seconds |
 

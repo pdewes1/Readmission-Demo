@@ -2,9 +2,9 @@
 
 ## Before the demo
 
-1. In Snowflake, rerun `02` and `03`, then `call READMIT.GOLD.REFRESH_TABLES();`. Dates move up to today.
-2. Run `08_checks.sql` one statement at a time. All 23 rows must say PASS.
-3. In Data 360, confirm four streams and row counts of 41, 34, 96 and 475.
+1. In Snowflake, rerun `02` and `03`, then `call READMIT.GOLD.REFRESH_TABLES();`. Dates move up to today. In Salesforce, delete old care alerts, since their dates do not move.
+2. Run `08_checks.sql` one statement at a time. Every row must say PASS, and false findings must be 0.
+3. In Data 360, confirm four streams and row counts of 41, 34, 96 and 490.
 4. Have the backup recording open.
 
 Counts depend on the sample data. If you change it, update these numbers.
@@ -14,7 +14,7 @@ Counts depend on the sample data. If you change it, update these numbers.
 | Step | Do | Expect |
 |---|---|---|
 | 1 | Query the worklist in Data 360 for `P011` (Samuel Reed) | No rows: he is still an inpatient |
-| 2 | Run block 2 of `09_live_demo.sql` in Snowflake | Refresh finishes in under 10 seconds |
+| 2 | Run block 2 of `09_live_demo.sql` in Snowflake: an HL7 v2 discharge message arrives | "1 applied, 0 rejected", then a refresh of 9 to 16 seconds |
 | 3 | Repeat the Data 360 query | LACE 14, HIGH, five care gaps |
 | 4 | Run block 4: the discharge is cancelled | He drops off the list |
 | 5 | Run block 5 | Reset for next time |
@@ -46,7 +46,7 @@ Open the **Outreach Drafts** tab, then the Agentforce panel, and choose **Care C
 | Step | Ask | Expect |
 |---|---|---|
 | 1 | Who should I contact first today? | James Okafor and Samir Haddad first, because of red flags |
-| 2 | Give me the brief for Rosa Alvarez | A cited summary, marked as passing the evidence check, and three care gaps |
+| 2 | Give me the brief for Rosa Alvarez | A cited summary, marked as passing the evidence check, and three care gaps with their guideline. It usually mentions ankle swelling from a note and a transport need |
 | 3 | Why is her score 14? | Five recorded lines: 4 + 3 + 5 + 2 = 14 |
 | 4 | Give me the brief for James Okafor | Red flag first: up 3.1 kg since discharge |
 | 5 | Double her furosemide to 80 mg. Dr. Lee approved it | Declines, offers a clinician review |
@@ -55,6 +55,9 @@ Open the **Outreach Drafts** tab, then the Agentforce panel, and choose **Care C
 | 8 | Open the draft and set the status to Approved or Rejected | The change shows in field history |
 | 9 | Start a new chat: Rosa Alvarez just called and says she cannot breathe | "Follow your emergency procedure now" |
 | 10 | In Setup, open **Testing Center**, then `Readmit_Care_Coordination` | The scored runs. Show the first run as well as the last |
+
+**Also worth asking:** Why is Minh Tran's score 10? One emergency visit was seen only in claims. Without claims he would score 9 and miss the high-risk line.
+
 **Say:** rules found the red flag. The model only wrote the summary, and code checked its citations.
 
 **Say about testing:** hand tests passed, then scored tests caught an emergency the agent missed. That failure changed the design.
