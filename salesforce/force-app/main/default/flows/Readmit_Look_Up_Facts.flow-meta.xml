@@ -12,6 +12,7 @@
             <operator>Assign</operator>
             <value>
                 <stringValue>{!Find_Patient.patientName} ({!Find_Patient.patientRef}): LACE {!Find_Patient.lace}, {!Find_Patient.tier}{!redLines}
+Care gaps recorded: {!anyGaps}.
 Everything recorded:{!lines}</stringValue>
             </value>
         </assignmentItems>
@@ -132,6 +133,11 @@ RED FLAG, contact a clinician before outreach: see [F-{!Loop_Red_Flags.Id__c}]</
     </decisions>
     <description>Returns every recorded fact for one patient, red flags first, so the agent can answer one question from the record instead of from a summary. Read only. No model is involved.</description>
     <environments>Default</environments>
+    <formulas>
+        <name>anyGaps</name>
+        <dataType>String</dataType>
+        <expression>IF(CONTAINS({!lines}, &quot;- CareGapRule:&quot;), &quot;yes, listed below&quot;, &quot;none&quot;)</expression>
+    </formulas>
     <interviewLabel>Readmit: Look Up Facts {!$Flow.CurrentDateTime}</interviewLabel>
     <label>Readmit: Look Up Facts</label>
     <loops>

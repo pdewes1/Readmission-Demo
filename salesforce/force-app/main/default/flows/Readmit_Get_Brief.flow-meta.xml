@@ -102,6 +102,23 @@
         </connector>
     </assignments>
     <assignments>
+        <name>Add_Omitted</name>
+        <label>Add Omitted</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignmentItems>
+            <assignToReference>omittedLines</assignToReference>
+            <operator>Add</operator>
+            <value>
+                <stringValue>
+- {!Loop_Omitted.Fact_Text__c} [{!Loop_Omitted.Id__c}]</stringValue>
+            </value>
+        </assignmentItems>
+        <connector>
+            <targetReference>Loop_Omitted</targetReference>
+        </connector>
+    </assignments>
+    <assignments>
         <name>Add_Recorded</name>
         <label>Add Recorded</label>
         <locationX>0</locationX>
@@ -360,6 +377,42 @@ Not in record: any follow-up appointment.</stringValue>
         </connector>
     </assignments>
     <assignments>
+        <name>Show_No_Gaps</name>
+        <label>Show No Gaps</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignmentItems>
+            <assignToReference>result</assignToReference>
+            <operator>Add</operator>
+            <value>
+                <stringValue>
+
+Open care gaps: none recorded, apart from any red flag shown above.</stringValue>
+            </value>
+        </assignmentItems>
+        <connector>
+            <targetReference>Any_Topics</targetReference>
+        </connector>
+    </assignments>
+    <assignments>
+        <name>Show_Omitted</name>
+        <label>Show Omitted</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignmentItems>
+            <assignToReference>result</assignToReference>
+            <operator>Add</operator>
+            <value>
+                <stringValue>
+
+Also on record, not in the summary{!omittedLines}</stringValue>
+            </value>
+        </assignmentItems>
+        <connector>
+            <targetReference>Any_Gaps</targetReference>
+        </connector>
+    </assignments>
+    <assignments>
         <name>Show_Red</name>
         <label>Show Red</label>
         <locationX>0</locationX>
@@ -400,7 +453,7 @@ Summary (evidence check passed)
             </value>
         </assignmentItems>
         <connector>
-            <targetReference>Any_Gaps</targetReference>
+            <targetReference>Loop_Omitted</targetReference>
         </connector>
     </assignments>
     <assignments>
@@ -492,7 +545,7 @@ Contact due {!dueText}. LACE {!Find_Patient.lace}, {!Find_Patient.tier}.</string
         <locationX>0</locationX>
         <locationY>0</locationY>
         <defaultConnector>
-            <targetReference>Any_Topics</targetReference>
+            <targetReference>Show_No_Gaps</targetReference>
         </defaultConnector>
         <defaultConnectorLabel>Otherwise</defaultConnectorLabel>
         <rules>
@@ -509,6 +562,31 @@ Contact due {!dueText}. LACE {!Find_Patient.lace}, {!Find_Patient.tier}.</string
                 <targetReference>Show_Gaps</targetReference>
             </connector>
             <label>Has Gaps</label>
+        </rules>
+    </decisions>
+    <decisions>
+        <name>Any_Omitted</name>
+        <label>Any Omitted</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <defaultConnector>
+            <targetReference>Any_Gaps</targetReference>
+        </defaultConnector>
+        <defaultConnectorLabel>Otherwise</defaultConnectorLabel>
+        <rules>
+            <name>Any_Omitted_Yes</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>omittedLines</leftValueReference>
+                <operator>IsBlank</operator>
+                <rightValue>
+                    <booleanValue>false</booleanValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Show_Omitted</targetReference>
+            </connector>
+            <label>Yes</label>
         </rules>
     </decisions>
     <decisions>
@@ -619,6 +697,31 @@ Contact due {!dueText}. LACE {!Find_Patient.lace}, {!Find_Patient.tier}.</string
         </rules>
     </decisions>
     <decisions>
+        <name>Is_Omitted</name>
+        <label>Is Omitted</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <defaultConnector>
+            <targetReference>Loop_Omitted</targetReference>
+        </defaultConnector>
+        <defaultConnectorLabel>Otherwise</defaultConnectorLabel>
+        <rules>
+            <name>Is_Omitted_Yes</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>omitted</leftValueReference>
+                <operator>EqualTo</operator>
+                <rightValue>
+                    <booleanValue>true</booleanValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Add_Omitted</targetReference>
+            </connector>
+            <label>Yes</label>
+        </rules>
+    </decisions>
+    <decisions>
         <name>Kind_Of_Fact</name>
         <label>Kind Of Fact</label>
         <locationX>0</locationX>
@@ -707,6 +810,12 @@ Contact due {!dueText}. LACE {!Find_Patient.lace}, {!Find_Patient.tier}.</string
         <dataType>String</dataType>
         <expression>TEXT({!Find_Patient.contactDue})</expression>
     </formulas>
+    <formulas>
+        <description>True when a recorded fact is not cited anywhere in the summary. Scores and care gaps have their own sections.</description>
+        <name>omitted</name>
+        <dataType>Boolean</dataType>
+        <expression>AND({!Loop_Omitted.Source_Type__c} &lt;&gt; &quot;LaceScore&quot;, {!Loop_Omitted.Source_Type__c} &lt;&gt; &quot;CareGapRule&quot;, {!Loop_Omitted.Source_Type__c} &lt;&gt; &quot;Guideline&quot;, NOT(CONTAINS({!summary}, &quot;[&quot; &amp; {!Loop_Omitted.Id__c} &amp; &quot;]&quot;)), NOT(CONTAINS({!summary}, &quot;[&quot; &amp; {!Loop_Omitted.Id__c} &amp; &quot;,&quot;)), NOT(CONTAINS({!summary}, &quot; &quot; &amp; {!Loop_Omitted.Id__c} &amp; &quot;]&quot;)), NOT(CONTAINS({!summary}, &quot; &quot; &amp; {!Loop_Omitted.Id__c} &amp; &quot;,&quot;)))</expression>
+    </formulas>
     <interviewLabel>Readmit: Get Brief {!$Flow.CurrentDateTime}</interviewLabel>
     <label>Readmit: Get Brief</label>
     <loops>
@@ -721,6 +830,20 @@ Contact due {!dueText}. LACE {!Find_Patient.lace}, {!Find_Patient.tier}.</string
         </nextValueConnector>
         <noMoreValuesConnector>
             <targetReference>Write_Summary</targetReference>
+        </noMoreValuesConnector>
+    </loops>
+    <loops>
+        <name>Loop_Omitted</name>
+        <label>Loop Omitted</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <collectionReference>Get_Facts</collectionReference>
+        <iterationOrder>Asc</iterationOrder>
+        <nextValueConnector>
+            <targetReference>Is_Omitted</targetReference>
+        </nextValueConnector>
+        <noMoreValuesConnector>
+            <targetReference>Any_Omitted</targetReference>
         </noMoreValuesConnector>
     </loops>
     <loops>
@@ -883,6 +1006,13 @@ Contact due {!dueText}. LACE {!Find_Patient.lace}, {!Find_Patient.tier}.</string
         <value>
             <booleanValue>false</booleanValue>
         </value>
+    </variables>
+    <variables>
+        <name>omittedLines</name>
+        <dataType>String</dataType>
+        <isCollection>false</isCollection>
+        <isInput>false</isInput>
+        <isOutput>false</isOutput>
     </variables>
     <variables>
         <name>passed</name>
