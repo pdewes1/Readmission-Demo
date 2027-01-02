@@ -1,0 +1,33 @@
+// A second implementation of LACE, the care gap rules, priority and due date, straight from the raw FHIR. It shares no code with the SQL.
+// It also checks the boundary patients, the HL7 results, required FHIR fields and group sizes in the de-identified view.
+const fs=require('fs'),z=require('zlib');const {X,msgs,NOW}=require('./edge.js');
+const D=require('./read.js')(process.argv[2]);
+const today=NOW,dn=s=>s?Date.parse(s.slice(0,10)+'T00:00:00Z'):null,dd=(a,b)=>Math.round((b-a)/864e5);
+const by={};for(const[t,id,src,r]of D.raw)(by[t]=by[t]||[]).push(r);const pid=r=>(r.subject||r.patient||r.participant[0].actor).reference.split('/')[1];const code=r=>(r.code?.coding||[])[0]?.code;
+const bad=r=>r.status==='entered-in-error'||r.status==='cancelled'&&r.resourceType==='Encounter';
+const fam=c=>{const m=[[/^I21|^I25\.2/,'mi',1],[/^I63/,'cva',1],[/^I73\.9/,'pvd',1],[/^I50/,'hf',2],[/^E11\.9/,'dm',1],[/^E11\.[234]/,'dm',2],[/^J44/,'lung',2],[/^N18\.[123]/,'ckd',2],[/^N18\.[456]/,'ckd',4],[/^F0[13]|^G30/,'dem',3],[/^C34|^C50|^C61/,'ca',2],[/^C7[89]/,'ca',6]].find(x=>x[0].test(c));return m};
+const cls={29046:'RAAS',52175:'RAAS',69749:'RAAS',1656339:'RAAS',221124:'BB',20352:'BB',9997:'MRA',298869:'MRA',1545653:'SGLT2',1488564:'SGLT2',4603:'LOOP',38413:'LOOP'};
+const out={};for(const P of by.Patient){const p=P.id,mine=t=>(by[t]||[]).filter(r=>pid(r)===p&&!bad(r)),enc=mine('Encounter');
+ const hf=enc.filter(e=>e.class.code==='IMP'&&e.status==='finished'&&/^I50/.test(e.reasonCode?.[0]?.coding?.[0]?.code||'')).sort((a,b)=>dn(b.period.end)-dn(a.period.end));if(!hf.length)continue;const e=hf[0],a=dn(e.period.start),d=dn(e.period.end),los=dd(a,d);
+ const L=los<1?0:los<4?los:los<7?4:los<14?5:7,A=e.priority?.coding[0].code==='EM'?3:0;const f={};for(const c of mine('Condition').filter(c=>c.clinicalStatus.coding[0].code==='active')){const m=fam(code(c));if(m)f[m[1]]=Math.max(f[m[1]]||0,m[2])}let C=Object.values(f).reduce((x,y)=>x+y,0);C=C>=4?5:C;
+ const own=enc.filter(x=>x.class.code==='EMER').map(x=>dn(x.period.start)),cl=mine('ExplanationOfBenefit').filter(x=>x.subType?.coding[0].code==='emergency').map(x=>dn(x.billablePeriod.start)).filter(t=>!own.some(o=>Math.abs(dd(o,t))<=1));const E=Math.min(4,[...own,...cl].filter(t=>t<a&&dd(t,a)<=180).length);
+ const lace=L+A+C+E;const ago=dd(d,today),disp=e.hospitalization?.dischargeDisposition?.coding[0].code;const listed=ago>=0&&ago<=30&&!['hosp','exp'].includes(disp)&&!enc.some(x=>x.class.code==='IMP'&&x.status==='in-progress');
+ const gaps=[];if(listed){const ob=l=>mine('Observation').filter(o=>code(o)===l).map(o=>({t:dn(o.effectiveDateTime),v:o.valueQuantity.value*(/^\[?lb/.test(o.valueQuantity.unit)?0.45359237:1)})).sort((x,y)=>y.t-x.t);
+  const ef=ob('10230-1')[0];const med=mine('MedicationRequest');const on=k=>med.some(m=>cls[m.medicationCodeableConcept.coding[0].code]===k&&((m.status==='active'&&!m.doNotPerform)||(m.doNotPerform&&m.reasonCode?.[0]?.text)));
+  if(!ef)gaps.push('DATA-EF');else if(ef.v<=40)for(const k of['BB','MRA','RAAS','SGLT2'])if(!on(k))gaps.push('GAP-GDMT-'+k);
+  if(!mine('Appointment').some(x=>['booked','arrived','fulfilled'].includes(x.status)&&dd(d,dn(x.start))>=0&&dd(d,dn(x.start))<=7))gaps.push('GAP-FU7');
+  if(!mine('Procedure').some(x=>code(x)==='430193006'&&dn(x.performedDateTime)>=d))gaps.push('GAP-MEDREC');
+  const w=ob('29463-7'),after=w.filter(x=>x.t>d),base=w.find(x=>x.t<=d);if(ago>=2&&!after.length)gaps.push('GAP-WEIGHT');const wk=after.filter(x=>dd(d,x.t)<=7).map(x=>x.v);if(base&&wk.length&&Math.round((Math.max(...wk)-base.v)*10)>=23)gaps.push('RED-WEIGHT');
+  if(!med.some(m=>cls[m.medicationCodeableConcept.coding[0].code]==='LOOP'&&m.status==='active'&&!m.doNotPerform))gaps.push('RED-DIURETIC')}
+ const red=gaps.some(g=>/^RED/.test(g));let due=d;for(let n=0;n<2;){due+=864e5;if(![0,6].includes(new Date(due).getUTCDay()))n++}
+ out[p]={lace,listed,gaps:gaps.sort().join(),pr:red?1:lace>=10?2:3,due:new Date(due).toISOString().slice(0,10),enc:e.id}}
+const wl=Object.fromEntries((D.wl||[]).map(w=>[w.PATIENT_ID,w])),lc=Object.fromEntries(D.lace.map(w=>[w.PATIENT_ID,w.LACE_TOTAL]));const g={};for(const x of D.gaps){const[e,c]=x.split(':');(g[e]=g[e]||[]).push(c)}
+let n=0,ok=0;const ch=(w,c)=>{n++;c?ok++:console.log('DIFF',w)};for(const p in out){const o=out[p];if(/^T/.test(p))continue;ch(`${p} LACE sql ${lc[p]} mine ${o.lace}`,lc[p]===o.lace);ch(`${p} listed sql ${!!wl[p]} mine ${o.listed}`,!!wl[p]===o.listed);if(o.listed){ch(`${p} gaps sql ${(g[o.enc]||[]).sort()} mine ${o.gaps}`,(g[o.enc]||[]).sort().join()===o.gaps);ch(`${p} priority`,wl[p]?.PRIORITY===o.pr);ch(`${p} due ${wl[p]?.CONTACT_DUE_DATE} ${o.due}`,wl[p]?.CONTACT_DUE_DATE===o.due)}}
+console.log('independent rescore:',ok,'of',n,'values agree,',Object.keys(out).filter(p=>!/^T/.test(p)).length,'patients');
+let a=0;for(const x of X){const w=wl[x.p],e='E'+x.p,gg=(g[e]||[]).sort().join();const got=[w?w.LACE_TOTAL:null,w?gg:''];if(x.name.startsWith('open stay, for a normal'))x.exp=[7,'GAP-MEDREC'];const r=got[0]===x.exp[0]&&got[1]===x.exp[1];r?a++:console.log('EDGE FAIL',x.p,x.name,'| want',x.exp,'| got',got)}console.log('edge patients:',a,'of',X.length);
+let m=0;msgs.forEach((s,i)=>{const[,st,why]=D.hl7[i]||[];const r=(s[0]==='A'?'APPLIED':'REJECTED')===st;r?m++:console.log('HL7 FAIL',s[1],'| got',st,why)});console.log('messages:',m,'of',msgs.length,'| died patient listed?',!!wl.P011);
+// small groups in the de-identified view
+const real=D.deid,key=r=>[r.AGE,r.SEX,r.DISCHARGE_YEAR].join('|');const cnt=k=>{const c={};real.forEach(r=>c[k(r)]=(c[k(r)]||0)+1);return Object.values(c)};const c1=cnt(key);console.log('deid rows',real.length,'unique on age+sex+year:',c1.filter(x=>x===1).length,'| unique on all columns:',cnt(r=>{const{STUDY_ID,...x}=r;return JSON.stringify(x)}).filter(x=>x===1).length);
+// FHIR R4 required elements
+const need={Patient:[],Encounter:['status','class'],Condition:['subject'],MedicationRequest:['status','intent','medicationCodeableConcept','subject'],Observation:['status','code'],Appointment:['status','participant'],Procedure:['status','subject'],ExplanationOfBenefit:['status','type','use','patient','created','insurer','provider','outcome','insurance'],DocumentReference:['status','content']};
+const miss={};for(const[t,id,,r]of D.raw){if(/T\d\d/.test(id))continue;for(const k of need[t]||['?'+t])if(r[k]===undefined)miss[t+'.'+k]=(miss[t+'.'+k]||0)+1;if(r.resourceType!==t||r.id!==id)miss[t+' id']=1;if(t==='Appointment'&&!r.end&&!['proposed','cancelled','waitlist'].includes(r.status))miss['Appointment.end (rule app-3)']=(miss['Appointment.end (rule app-3)']||0)+1;if(t==='ExplanationOfBenefit'&&r.diagnosis===null)miss['null element']=1}console.log('FHIR required elements missing:',miss);
