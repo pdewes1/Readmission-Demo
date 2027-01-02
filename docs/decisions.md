@@ -13,6 +13,7 @@
 | Agent logic | Agent Script for order and conditions, Flow for data and saving | Apex: the first version used eight classes. It worked, but an admin could not maintain it. One class remains, for the evidence check |
 | Score explanation | Score facts shared through zero copy | A Snowflake function over MCP or its SQL API: another sign-in and a stored token to protect. Still in `07_agent_tool.sql`, unused |
 | Outreach record | Custom `Outreach_Draft__c`, private, with history | Salesforce Task: activities are not enabled on the patient object, and a task has no approve or reject step |
+| Guideline statements | Two short statements, stored as facts and cited by ID | Letting the model recall the guideline: it could misquote it, and nothing could check it |
 | Guideline search (designed) | Data 360 retriever | A separate vector store: another system to secure for a few dozen passages |
 | Intake | MuleSoft (production) | Custom HL7 parser: edge cases are not worth owning. The demo has a small one for three message types, to show the path |
 | Clinical notes | Phrase matching with negation, in Snowflake | A language model in Snowflake: not available on trial accounts. In production, compare one against the same labelled sentences |

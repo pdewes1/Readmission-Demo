@@ -4,25 +4,39 @@ How the scenario and the briefing's criteria are met. **Built** means it runs in
 
 ## The scenario
 
-| Requirement | Status | Where |
+Each row is a phrase from the use case, in its order.
+
+| The use case asks for | Status | How it is met |
 |---|---|---|
-| FHIR R4 clinical data | **Built** with invented data | [Snowflake](../snowflake/README.md) |
-| Clinical data lakehouse | **Built**: raw, typed, curated | [Architecture](architecture.md) |
-| Discharge and transfer feed | **Built**: HL7 v2 admit, discharge and cancel messages. Transfers are not handled | [Validation](../validation/README.md) |
-| Claims | **Built** with invented data. A visit seen only in claims changes a score | [Architecture](architecture.md) |
-| Social needs data | **Built** with invented data, shown as facts | [Architecture](architecture.md) |
-| Clinical notes (NLP) | **Built**: phrase matching with negation, not a language model | [Validation](../validation/README.md) |
-| Integration engine | Partly: a small custom one in Snowflake for three message types. MuleSoft is designed | [Architecture](architecture.md) |
-| Readmission risk | **Built**: LACE, a published index, not a trained model | [Decisions](decisions.md) |
-| Care gap models | **Built**: versioned rules | [Snowflake](../snowflake/README.md) |
-| Clinician summaries from Claude | **Built**: cited and checked | [Agent](../agent/README.md) |
-| Evidence-based guidelines | Partly: each care gap shows its guideline or protocol in the brief. Guideline search is designed | [Decisions](decisions.md) |
-| Console through Agentforce | **Built** | [Agent](../agent/README.md) |
-| Automated care gap alerts | Partly: built and run on demand. Scheduling needs an access decision | [Salesforce](../salesforce/README.md#care-alerts) |
-| Clinician escalation for high-acuity patients | **Built**: red flags go to a clinician queue | [Salesforce](../salesforce/README.md#care-alerts) |
-| Minimum necessary data | **Built**: four views, 35 columns | [Compliance](compliance.md) |
-| De-identification | **Built**: a Safe Harbor view with its own role. Needs an expert's review | [Compliance](compliance.md) |
-| BAA-grade infrastructure | Designed. The trial accounts are not covered, so no real data | [Compliance](compliance.md) |
+| EHR data (HL7 FHIR R4) | **Built**, invented data | FHIR R4 JSON kept raw, then typed ([Snowflake](../snowflake/README.md)) |
+| ADT feeds | **Built** | HL7 v2 admit, discharge and cancel messages. Transfers are not handled ([tests](../validation/README.md)) |
+| Claims | **Built**, invented data | An emergency visit seen only in claims changes a score ([Architecture](architecture.md)) |
+| SDOH indicators | **Built**, invented data | Shown to the nurse as facts, never added to the score |
+| FHIR-compliant integration engine (MuleSoft, Rhapsody or custom) | Partly | A small custom one in Snowflake. MuleSoft is designed ([Decisions](decisions.md)) |
+| Clinical data lakehouse | **Built** | Snowflake: raw, typed, curated |
+| Readmission-risk model on structured clinical features | **Built** as an index | LACE, from stay, conditions and emergency visits. It is published, not trained ([why](decisions.md)) |
+| Care-gap models on structured clinical features | **Built** as rules | Versioned rules over visits, medicines, weights and ejection fraction |
+| **Claude** generates clinician-facing care summaries | **Built** | Claude Sonnet 5.5, through Prompt Builder in Salesforce. Nurses see it in Agentforce and never open Claude ([Agent](../agent/README.md)) |
+| Grounded in patient context | **Built** | Claude sees only that patient's facts and must cite one for every sentence. A check blocks the summary if it does not |
+| Grounded in evidence-based guidelines | **Built**, two statements | Claude cites the 2022 AHA/ACC/HFSA guideline for early follow-up and medication gaps. Search over a full guideline is designed |
+| Care coordination console through Agentforce or API | **Built** | Agentforce panel, Care Alerts and Outreach Drafts |
+| Clinical decision support and recommendations | **Built**, within limits | Who to call first, each open gap with its basis, and questions for the call. It never advises on medication |
+| Automated care gap alerts | Partly | Built and run on demand. Scheduling needs an access decision ([Care alerts](../salesforce/README.md#care-alerts)) |
+| Care teams across the continuum | Partly | Nurse and clinician queues, for patients going home. Primary care, skilled nursing and home health are designed |
+| De-identification | **Built** | A Safe Harbor view with its own role. Needs an expert's review ([Compliance](compliance.md)) |
+| Minimum necessary access | **Built** and tested | Four views, 35 columns. Claude gets no name, birth date, phone or record number |
+| BAA-grade infrastructure | Designed | Trial accounts are not covered, so no real data is used |
+| Clinician-in-the-loop escalation for high-acuity patients | **Built** | Red flags go to a clinician queue, and a nurse approves every draft |
+
+### Skills the use case names
+
+| Skill | Where to see it |
+|---|---|
+| FHIR interoperability | FHIR R4 resources, and HL7 v2 turned into FHIR ([files](../snowflake/README.md)) |
+| Clinical NLP | Five findings from notes, by phrase matching with negation, not a language model ([scores](../validation/README.md)) |
+| HIPAA and PHI compliance | Access, audit and encryption ([Compliance](compliance.md)) |
+| De-identification | [`11_deidentify.sql`](../snowflake/11_deidentify.sql) |
+| Clinician-in-the-loop design | Alerts, draft approval and refusals ([Agent](../agent/README.md)) |
 
 ## The briefing
 

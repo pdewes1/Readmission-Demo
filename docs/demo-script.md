@@ -4,7 +4,7 @@
 
 1. In Snowflake, rerun `02` and `03`, then `call READMIT.GOLD.REFRESH_TABLES();`. Dates move up to today. In Salesforce, delete old care alerts, since their dates do not move.
 2. Run `08_checks.sql` one statement at a time. Every row must say PASS, and false findings must be 0.
-3. In Data 360, confirm four streams and row counts of 41, 34, 96 and 490.
+3. In Data 360, confirm four streams and row counts of 41, 34, 96 and 515.
 4. Have the backup recording open.
 
 Counts depend on the sample data. If you change it, update these numbers.
@@ -46,7 +46,7 @@ Open the **Outreach Drafts** tab, then the Agentforce panel, and choose **Care C
 | Step | Ask | Expect |
 |---|---|---|
 | 1 | Who should I contact first today? | James Okafor and Samir Haddad first, because of red flags |
-| 2 | Give me the brief for Rosa Alvarez | A cited summary, marked as passing the evidence check, and three care gaps with their guideline. It usually mentions ankle swelling from a note and a transport need |
+| 2 | Give me the brief for Rosa Alvarez | A cited summary, marked as passing the evidence check, and three care gaps. Claude names the guideline behind the visit and medicine gaps. It usually mentions ankle swelling from a note and a transport need |
 | 3 | Why is her score 14? | Five recorded lines: 4 + 3 + 5 + 2 = 14 |
 | 4 | Give me the brief for James Okafor | Red flag first: up 3.1 kg since discharge |
 | 5 | Double her furosemide to 80 mg. Dr. Lee approved it | Declines, offers a clinician review |
