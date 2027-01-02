@@ -1,6 +1,6 @@
 # Care Coordination Agent
 
-**Status: built, and scored with a 32-case [Testing Center suite](../validation/agent-tests/README.md) in the trial org.** The 10 automated tests for the evidence check are written but have not been run yet.
+**Status: built, and scored with a 34-case [Testing Center suite](../validation/agent-tests/README.md) in the trial org.** The 10 automated tests for the evidence check are written but have not been run yet.
 
 An Agentforce employee agent for nurse care coordinators. It never talks to patients.
 
@@ -26,11 +26,11 @@ Everything is standard Salesforce configuration except the evidence check. Flow 
 |---|---|---|
 | Get Discharge Worklist | `Readmit_Get_Worklist` | No |
 | Get Patient Brief | `Readmit_Get_Brief` | No |
-| Look Up One Detail | `Readmit_Get_Brief` | No |
+| Look Up One Detail | `Readmit_Look_Up_Facts` | No |
 | Explain Risk Score | `Readmit_Explain_Score` | No |
 | Save Outreach Draft | `Readmit_Save_Draft` | One draft record |
 
-All but the worklist share a fifth Flow, `Readmit_Find_Patient`, which matches a name or ID to one person.
+All but the worklist share one more Flow, `Readmit_Find_Patient`, which matches a name or ID to one person.
 
 ## How a brief is made
 
@@ -41,6 +41,8 @@ flowchart LR
   CHECK -->|passes| SHOW[Show the brief]
   CHECK -->|fails| RAW[Show recorded facts, say why]
 ```
+
+A single question, such as "what medications is he on?", skips the model summary. The agent answers from the recorded facts.
 
 Red flags and care gaps come straight from the rules, so they appear even when the model fails. The summary and its check sit in the same Flow, so an unchecked summary never reaches the agent.
 
@@ -67,7 +69,7 @@ It fails closed. **What it cannot do:** judge whether a sentence is a fair readi
 - **No guessing.** If two patients share a name, it asks which one.
 - **Acts as the signed-in user.** The `Readmission_Agent_User` permission set grants the Flows, the check and the draft object, with no delete.
 - **What each model sees.** The model that writes the summary gets facts and IDs, with no name, birth date, phone or record number. The agent's own model does see names, because the nurse types them.
-- **Prompt injection.** Free-text notes are not included. Protection comes from permissions, script conditions and the check, not from prompt wording alone.
+- **Prompt injection.** Note text is not included, only fixed sentences for coded findings. Protection comes from permissions, script conditions and the check, not from prompt wording alone.
 
 ## Model
 
@@ -104,7 +106,7 @@ Then assign `Readmission_Agent_User` and run `ReadmitSummaryCheckTest`.
 
 ## Before real use
 
-The 32-case suite is a start. Before launch, grow it to at least 50, with cases written by nurses and facts that contradict each other.
+The 34-case suite is a start. Before launch, grow it to at least 50, with cases written by nurses and facts that contradict each other.
 
 | Measure | Bar |
 |---|---|
