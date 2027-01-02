@@ -65,7 +65,7 @@ Score patients and find care gaps in Snowflake, where the clinical history lives
 
 ## What works today
 
-The data foundation and the agent are built. Starting outreach automatically from a discharge is designed and comes next.
+The data foundation, the agent and the care alerts are built. Alerts run on demand; starting them from a discharge is designed. [Every requirement, and how far each is met](docs/requirements.md)
 
 | Piece | Status |
 |---|---|
@@ -80,7 +80,9 @@ The data foundation and the agent are built. Starting outreach automatically fro
 | Salesforce records streaming into Data 360 | **Built**, six streams |
 | Identity resolution in Data 360 | **Built**: 76 patient records became 36 people |
 | Clinical records linked to the unified person | **Built**: all 714 records link to one person each |
-| Flow that starts from a discharge, guideline search, escalation routing | Designed |
+| Care gap alerts, with red flags routed to a clinician queue | **Built**, run on demand |
+| Alerts that start on a schedule or from a discharge, guideline search | Designed. A daily schedule was tested and failed on access |
+| Claims, social needs, HL7 v2 messages, clinical notes, a de-identified data set | Not built |
 | EHR, claims, MuleSoft, Health Cloud licenses | Production context, not built |
 
 ## Care Coordination Agent
@@ -92,6 +94,7 @@ An Agentforce employee agent for nurse care coordinators. It never talks to pati
 | Get discharge worklist | Lists who to contact, red flags first |
 | Get patient brief | Red flags, a cited summary, care gaps and questions for the call |
 | Explain the score | Shows the recorded inputs and points behind the LACE score |
+| Look up one detail | Answers a single question about a patient without opening a full brief |
 | Save outreach draft | Saves a draft for the nurse to approve or reject. Sends nothing |
 
 **Rules find the gap, and the model only writes it up.** A check blocks the summary if a sentence has no valid citation, or a number or listed drug its facts do not contain. The nurse then sees the recorded facts instead. [How it works, guardrails and files](agent/README.md)
@@ -184,6 +187,7 @@ Use trial accounts and the synthetic data only.
 | Streams, keys, identity resolution | [Data 360](data360/README.md) |
 | Access, PHI, audit, regulations | [Compliance](docs/compliance.md) |
 | Value case and its weak points | [Value](docs/value.md) |
+| Requirements checklist | [Requirements](docs/requirements.md) |
 | Test method and results | [Validation](validation/README.md) |
 | Patient and clinical objects | [Salesforce](salesforce/README.md) |
 | Scripts | [Snowflake](snowflake/README.md) |
