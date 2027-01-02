@@ -49,7 +49,7 @@ The dates were loaded on December 29, 2026 and do not move. The Snowflake data i
 | Care gap | Readmit Care Coordination queue | A high-risk patient has open gaps |
 
 - Each alert states the reason, the rule's basis and the contact due date.
-- The first run on January 1, 2027 raised 2 red flag and 13 care gap alerts. A second run raised none.
+- The first run on January 1, 2027 raised 2 red flag and 13 care gap alerts. A second run raised none. After claims were added on January 2, it raised 2 and 14: Minh Tran had crossed the high-risk line.
 - Run it from Setup, Flows, **Readmit: Raise Alerts**, Run.
 - `Readmit_Raise_Alerts_Daily` is included but switched off. [Why](../docs/decisions.md#care-alerts)
 - Queue members are not in the files. Add them in Setup.
