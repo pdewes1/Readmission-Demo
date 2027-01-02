@@ -38,3 +38,18 @@ The dates were loaded on December 29, 2026 and do not move. The Snowflake data i
 - The **Drafts to Review** list shows the user's own drafts in every status.
 - `Readmission_Agent_User` grants the agent's Flows, its evidence check and no delete.
 - This object, the Flows, the prompt and the agent are in [`force-app`](force-app/main/default). The six objects above were set up by hand and are not.
+
+## Care alerts
+
+`Care_Alert__c` holds alerts raised by the `Readmit_Raise_Alerts` Flow. It reads the worklist and care gaps live from Data 360.
+
+| Alert | Goes to | When |
+|---|---|---|
+| Red flag | Readmit Clinician Review queue | A red flag rule fired, such as fast weight gain |
+| Care gap | Readmit Care Coordination queue | A high-risk patient has open gaps |
+
+- Each alert states the reason, the rule's basis and the contact due date.
+- The first run on January 1, 2027 raised 2 red flag and 13 care gap alerts. A second run raised none.
+- Run it from Setup, Flows, **Readmit: Raise Alerts**, Run.
+- `Readmit_Raise_Alerts_Daily` is included but switched off. [Why](../docs/decisions.md#care-alerts)
+- Queue members are not in the files. Add them in Setup.
