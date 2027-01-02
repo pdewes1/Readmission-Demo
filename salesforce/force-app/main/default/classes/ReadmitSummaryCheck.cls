@@ -30,7 +30,8 @@ public with sharing class ReadmitSummaryCheck {
         'described report reported item items entry medication medications medicine medicines drug status reason dated date dates ' +
         'day days reading measured measurement admitted admission discharge discharged hospital hospitalization stay stays ran ' +
         'lasted visit visits appointment appointments scheduled taken request requests encounter calls among either neither ' +
-        'including any names sets include includes included value values file dated').split(' '));
+        'including any names sets include includes included value values file dated ' +
+        'medicationrequest observation gap').split(' '));
     // Extra words allowed only in call topics, which must be questions.
     static final Set<String> QUESTION_WORDS = new Set<String>((
         'ask whether what how when where if who anyone someone can able plan plans planned planning arrange arranged arrangement ' +
