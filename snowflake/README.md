@@ -2,7 +2,7 @@
 
 All patients are invented. Never load real patient data into a trial account.
 
-**Tested in Snowflake on December 29, 2026:** scripts 01 to 06, all 23 checks in `08`, the score-driver function under its own role, the discharge, cancel and reset steps in `09`, and the Data 360 connection with four live streams. **Rerun on December 30, 2026** after score facts were added: all 23 checks pass, with 41 patients, 34 worklist rows, 96 care gaps and 475 facts. **January 2, 2027:** claims, social needs, notes, the discharge feed, the de-identified view and the audit view were added. Guideline statements followed. All 36 checks pass and facts are now 515. **Not run:** the MCP server and token options in `07`, which the agent does not need.
+**Tested in Snowflake on December 29, 2026:** scripts 01 to 06, all 23 checks in `08`, the score-driver function under its own role, the discharge, cancel and reset steps in `09`, and the Data 360 connection with four live streams. **Rerun on December 30, 2026** after score facts were added: all 23 checks pass, with 41 patients, 34 worklist rows, 96 care gaps and 475 facts. **January 2, 2027:** claims, social needs, notes, the discharge feed, the de-identified view and the audit view were added. Guideline statements followed. All 38 checks pass and facts are now 515. Weights in pounds, readings entered in error, cancelled visits and impossible dates are now handled, after [boundary tests](../validation/requirements-tests.md) found they were not. **Not run:** the MCP server and token options in `07`, which the agent does not need.
 
 ## Run order
 

@@ -58,6 +58,7 @@ insert into bronze.fhir_resource (resource_type, resource_id, source_system, raw
 select 'Appointment', appointment_id, 'HOSPITAL', object_construct(
   'resourceType','Appointment','id',appointment_id,'status',status,
   'start', to_char(dateadd('day',-appt_ago,current_date()),'YYYY-MM-DD')||'T09:00:00Z',
+  'end', to_char(dateadd('day',-appt_ago,current_date()),'YYYY-MM-DD')||'T09:30:00Z',
   'participant', array_construct(object_construct('actor',object_construct('reference','Patient/'||patient_id),'status','accepted')))
 from seed.appointment;
 
@@ -77,6 +78,9 @@ select 'ExplanationOfBenefit', claim_id, 'PAYER', object_construct(
   'subType', iff(sub_type is null, null, object_construct('coding',array_construct(object_construct('code',sub_type)))),
   'patient', object_construct('reference','Patient/'||patient_id),
   'billablePeriod', object_construct('start',to_char(dateadd('day',-service_ago,current_date()),'YYYY-MM-DD')),
+  'created', to_char(dateadd('day',-service_ago,current_date()),'YYYY-MM-DD'),
+  'insurer', object_construct('display','Sample Health Plan'),
+  'insurance', array_construct(object_construct('focal',true,'coverage',object_construct('display','Sample Health Plan'))),
   'provider', object_construct('display',provider),
   'diagnosis', iff(claim_type = 'pharmacy', null, array_construct(object_construct('sequence',1,'diagnosisCodeableConcept',object_construct('coding',array_construct(object_construct('system','http://hl7.org/fhir/sid/icd-10-cm','code',code)))))),
   'item', iff(claim_type = 'pharmacy', array_construct(object_construct('sequence',1,'productOrService',object_construct('text',item_name,'coding',array_construct(object_construct('system','http://www.nlm.nih.gov/research/umls/rxnorm','code',code))))), null),

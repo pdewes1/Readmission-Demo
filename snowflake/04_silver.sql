@@ -9,7 +9,10 @@ insert into ref.key_salt select uuid_string() where not exists (select 1 from re
 create or replace view silver.latest_resource as
 select resource_type, resource_id, source_system, raw, loaded_at
 from bronze.fhir_resource
-qualify row_number() over (partition by resource_type, resource_id order by loaded_at desc) = 1;
+-- Records a hospital marks as entered in error, and cancelled visits, count for nothing. The newest version decides.
+qualify row_number() over (partition by resource_type, resource_id order by loaded_at desc) = 1
+    and coalesce(raw:status::varchar, '') <> 'entered-in-error'
+    and not (resource_type = 'Encounter' and coalesce(raw:status::varchar, '') = 'cancelled');
 
 create or replace view silver.patient as
 select resource_id as patient_id,
@@ -96,8 +99,9 @@ select resource_id as obs_id,
        split_part(raw:subject:reference::varchar,'/',2) as patient_id,
        raw:code:coding[0]:code::varchar as loinc,
        raw:code:text::varchar as obs_name,
-       raw:valueQuantity:value::number(10,1) as obs_value,
-       raw:valueQuantity:unit::varchar as unit,
+       -- Pounds become kilograms here, so every rule compares like with like.
+       iff(raw:valueQuantity:unit::varchar in ('lb','lbs','[lb_av]'), raw:valueQuantity:value::float * 0.45359237, raw:valueQuantity:value::float)::number(10,1) as obs_value,
+       iff(raw:valueQuantity:unit::varchar in ('lb','lbs','[lb_av]'), 'kg', raw:valueQuantity:unit::varchar) as unit,
        raw:effectiveDateTime::date as obs_date,
        loaded_at
 from silver.latest_resource where resource_type = 'Observation';

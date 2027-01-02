@@ -60,7 +60,7 @@ union all select 'deid: no identifying columns', iff((select listagg(column_name
    = 'AGE,CARE_GAPS,COMORBIDITY_POINTS,DISCHARGE_YEAR,ED_VISITS,HAS_SOCIAL_NEED,LACE_TOTAL,LOS_DAYS,RISK_TIER,SEX,STUDY_ID', 'PASS','FAIL')
 union all select 'deid: study ID is not the patient key', iff((select count(*) from deid.discharge x join silver.patient_t p on x.study_id in (p.patient_id, p.patient_key, p.mrn)) = 0, 'PASS','FAIL');
 
--- Note extractor against labelled sentences. Two misses in the tuned set and one in the unseen set are known. False findings must be 0.
+-- Note extractor against labelled sentences. One miss in the tuned set is known. False findings must be 0. First-try scores on new sentences are in validation/README.md.
 with got as (
   select t.test_id, listagg(f.value:FINDING_CODE::varchar, ',') within group (order by f.value:FINDING_CODE::varchar) as found
   from seed.note_test t, lateral flatten(input => silver.find_in_note(t.note_text)) f group by t.test_id)

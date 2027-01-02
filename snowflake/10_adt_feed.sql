@@ -55,6 +55,9 @@ begin
              when a.event <> 'A01' and e.raw:subject:reference::varchar <> 'Patient/' || p.patient_id then 'Visit belongs to another patient'
              when a.event = 'A03' and e.raw:status::varchar <> 'in-progress' then 'Visit is not open'
              when a.event = 'A03' and a.discharge_date is null then 'No discharge date'
+             when a.event = 'A03' and a.discharge_date < e.raw:period:start::date then 'Discharge is before admission'
+             when a.event = 'A03' and a.discharge_date > current_date() then 'Discharge date is in the future'
+             when a.event = 'A01' and a.admit_date > current_date() then 'Admit date is in the future'
              when a.event = 'A13' and e.raw:status::varchar <> 'finished' then 'Visit is not closed'
              else '' end
       from bronze.adt_message a
