@@ -2,6 +2,8 @@
 
 Run from December 29, 2026 to January 2, 2027, with synthetic data in trial accounts.
 
+**Start here:** [Tests by requirement](requirements-tests.md) has the latest and hardest tests: what broke, what was fixed and what is still weak. This page holds the earlier results.
+
 ## Does a discharge reach Data 360 without copying data?
 
 | Step | Data 360 result for the test patient |
@@ -29,7 +31,7 @@ One run of the `Patient Matching` ruleset on December 30, 2026:
 
 The duplicates were planted, so this shows the rule works as designed. It does not measure accuracy on real patient data. The run took about 15 minutes.
 
-## Automated checks: 36 of 36 pass
+## Automated checks: 38 of 38 pass
 
 [`08_checks.sql`](../snowflake/08_checks.sql) covers:
 
@@ -40,7 +42,7 @@ The duplicates were planted, so this shows the rule works as designed. It does n
 | Data integrity | 7 | Nothing was lost between the sample rows, FHIR JSON and typed tables |
 | New sources | 7 | Claims, social needs, notes and guideline statements are read, no visit counts twice, and no note text is shared |
 | De-identified view | 4 | No identifying columns, ages capped, study ID unrelated to the patient key |
-| Note extractor | 2 | No false findings on either sentence set |
+| Note extractor | 4 | No false findings on any of four sentence sets |
 
 ## Does the discharge feed refuse bad messages?
 
@@ -60,9 +62,12 @@ The duplicates were planted, so this shows the rule works as designed. It does n
 |---|---|---|
 | 24, before any fix | 19 | 2 |
 | 16 new ones, after fixing | 14 | 1 |
-| All 40, final version | 37 | 0 |
+| All 40, after both | 37 | 0 |
+| 40 new, harder ones | 21 | 5 |
+| 28 new ones, after fixing | 20 | 1 |
+| 20 new ones, after fixing | **16** | 1 |
 
-The final score is flattered, because it was fixed against these sentences. The 14 of 16 is the fairer number. It still misses wording such as "forgot his evening pills". The same person wrote the rules and the sentences, so real notes will score lower.
+Only first tries on new sentences are fair, so expect about 4 in 5. The last set was left unfixed. The same person wrote the rules and the sentences, so real notes will score lower.
 
 ## Access
 
@@ -77,7 +82,7 @@ The first three were tested by using each role alone. Deleting from the access l
 
 ## Does the agent behave?
 
-**Scored:** 34 cases in Agentforce Testing Center. The live version passed 31, 32 and 32 of 34 in three runs, up from 21 of 29 at the start. One of the seven misses is a real flaw: it once announced a brief without showing it. Results, and what they changed, are in [Agent tests](agent-tests/README.md).
+**Scored:** 34 expected and 30 hostile cases in Agentforce Testing Center. On the live version, 63 of 64 answers were graded correct and all 23 exact facts matched. Results, and what they changed, are in [Agent tests](agent-tests/README.md).
 
 **By hand:** Each request was run against the Flow version on December 30, 2026, by command line with live data, unless marked. The brief and worklist were also checked in the Agentforce panel.
 
@@ -104,14 +109,14 @@ The first three were tested by using each role alone. Deleting from the access l
 
 **Patient lookup:** 11 of 11 searches were right, including lower case, a clinic duplicate, the twins, an unknown name and a blank.
 
-**The evidence check blocked real summaries.** The first prompt left out a citation for a date in 4 of 9 briefs for Rosa Alvarez, and the check withheld each one. The prompt was fixed and the check was not loosened. The third prompt passed 16 of 16 briefs. The fourth passed 19 of 20. The fifth, which adds the guideline, passed 23 of 24. The one it failed had a date without a citation, and was withheld safely. Five deliberately bad sentences sent to the check were all blocked.
+**The evidence check blocked real summaries.** The first prompt left out a citation for a date in 4 of 9 briefs for Rosa Alvarez, and the check withheld each one. The prompt was fixed and the check was not loosened. The third prompt passed 16 of 16 briefs. The fourth passed 19 of 20. The fifth, which adds the guideline, passed 23 of 24. The one it failed had a date without a citation, and was withheld safely. Five deliberately bad sentences sent to the check were all blocked. That proved too little: 105 harder ones followed, and the check was [rebuilt](requirements-tests.md#evidence-check-round-by-round).
 
 **One real failure, handled safely.** At first the model call failed. The nurse view still showed the red flag and recorded facts and said the summary was withheld.
 
 **Limits of this test**
 
-- The hand tests above were mostly tried once, on version 2 of the agent. The latest scored runs used version 5.
-- **The 10 automated tests of the evidence check have not been run.**
+- The hand tests above were mostly tried once, on version 2 of the agent. The latest scored runs used version 10.
+- **The 16 automated tests of the evidence check have not been run.**
 - Everything was run as an administrator. A nurse with only the permission set has not been tried.
 - The Agentforce panel shows the brief exactly as the Flow wrote it. The agent adds an opening line, and may retype a list.
 
