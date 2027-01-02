@@ -95,6 +95,10 @@
     </flowAccesses>
     <flowAccesses>
         <enabled>true</enabled>
+        <flow>Readmit_Look_Up_Facts</flow>
+    </flowAccesses>
+    <flowAccesses>
+        <enabled>true</enabled>
         <flow>Readmit_Find_Patient</flow>
     </flowAccesses>
     <flowAccesses>
