@@ -75,7 +75,7 @@ The data foundation and the agent are built. Starting outreach automatically fro
 | Live discharge showing up in Data 360 | **Built** |
 | Least-privilege roles | **Built** |
 | Patient and clinical records in Salesforce | **Built** as custom objects, because the trial has no Health Cloud licenses |
-| Care Coordination Agent, with a cited brief and an evidence check | **Built**, tested by hand; automated tests not run yet |
+| Care Coordination Agent, with a cited brief and an evidence check | **Built**, scored with 32 [Testing Center cases](validation/agent-tests/README.md); Apex tests not run yet |
 | Outreach drafts a nurse approves or rejects | **Built** |
 | Salesforce records streaming into Data 360 | **Built**, six streams |
 | Identity resolution in Data 360 | **Built**: 76 patient records became 36 people |
