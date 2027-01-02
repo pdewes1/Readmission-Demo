@@ -52,3 +52,10 @@ The agent was first built in Apex because one SQL query could join the Data 360 
 ## Views and saved tables
 
 Rules live in views. Each is also saved as a table that the next step reads. With views alone, reading the four shared views took about 30 seconds, almost all of it query planning; with saved tables, about 1 second. The cost is that new data appears only after a refresh. In production a scheduled task or dynamic tables would do that.
+
+## Care alerts
+
+- **A Flow raises them, not the agent.** The rules already know who has a red flag, so no model is involved.
+- **A custom `Care_Alert__c` object, not Case.** Case is the standard choice and a customer should consider it. This demo org has dozens of existing Case automations that would fire on every alert.
+- **One alert for each red flag, one per patient for care gaps.** A unique key stops repeats.
+- **The daily schedule is off.** It was tested on January 1, 2027 and failed: scheduled Flows run as Salesforce's Automated Process user, which has no Data 360 access. Giving a system user access to patient data is a security decision, so it was left for approval.

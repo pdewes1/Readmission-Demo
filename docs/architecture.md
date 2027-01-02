@@ -15,7 +15,7 @@ Clinical data stays in one governed store. Salesforce receives only what a coord
 | Share | Zero copy to Data 360 | Same: four views, direct access, acceleration off |
 | Identity | Match rules with a human review queue | One strict match rule, run on demand. The review queue is designed |
 | Linked records | Clinical records on the unified person | Built: 714 records, using standard objects where they exist ([details](../data360/README.md)) |
-| Action | Discharge event starts a Flow | The nurse asks the agent. The Flow is designed |
+| Action | Discharge event starts a Flow | Built on demand: a Flow raises [care alerts](../salesforce/README.md#care-alerts) and the nurse asks the agent. Starting it from a discharge is designed |
 | Brief | Agent with guideline search | Built: Flow reads Data 360, Claude writes a cited summary, a small Apex check verifies it ([details](../agent/README.md)) |
 | Console | Health Cloud | Custom patient and clinical objects, because the trial org has no Health Cloud licenses ([details](../salesforce/README.md)) |
 | Feedback | Contact and visit outcomes return to Snowflake | Designed |
@@ -59,6 +59,6 @@ These come from a handful of runs on 168 invented patients. They are not a load 
 |---|---|---|---|
 | Sharing | Query federation | File federation for large tables | File federation, partitioned, with summary tables |
 | Scoring | Full refresh | Only changed patients | Changed patients, plus an event path for discharges |
-| Events | Scheduled Flow | Queue with retry | Partitioned by facility, replay tested |
+| Events | Alert Flow, run on demand | Queue with retry | Partitioned by facility, replay tested |
 | AI | A brief for each flagged patient | Smaller model where tests allow | Redraft only when facts change |
 | What limits it | Build time | Identity review queue | Nurse capacity: raise the threshold, not the alert count |

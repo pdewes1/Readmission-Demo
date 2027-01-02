@@ -5,14 +5,14 @@
 | Input | Value | Basis |
 |---|---|---|
 | Heart failure discharges a year | 1,000 | Assumption |
-| 30-day readmission rate | 22.3% | HCUP figure, seen quoted by Vizient and not checked at the source |
+| 30-day readmission rate | 22.3% | HCUP figure, seen quoted by Vizient and not checked at the source. HCUP published 23.5% for 2013 |
 | Discharges flagged high risk | 40% | Assumption |
 | Readmissions among those flagged | 60% | Assumption |
 | Flagged patients reached | 70% | Assumption |
 | Reduction when reached | 20% | Assumption |
 | Cost per readmission | $15,200 | HCUP, 2018, all conditions |
 | Nurse time per reached patient | 4 hours at $60 | Assumption |
-| AI use per flagged patient | 248 Flex Credits at $0.005 | Credits from the December 15, 2026 rate card; price from memory, to confirm |
+| AI use per flagged patient | 248 Flex Credits at $0.005 | Credits from the December 15, 2026 rate card; $500 per 100,000 at list price |
 
 | Result | A year |
 |---|---|
@@ -23,6 +23,20 @@
 | **Net, before licenses, data platform use and build cost** | **$217,030** |
 
 It breaks even at a reduction of about 4.8%.
+
+## Cost to build and operate
+
+| Item | Amount | Basis |
+|---|---|---|
+| Build | $252,000 once | Assumption: 3 people, 12 weeks, 40 hours a week, $175 an hour |
+| Snowflake compute | $2,920 a year | Assumption: XS warehouse, 2 hours a day, $4 a credit (Business Critical, AWS US, seen on third-party price lists) |
+| Agent and prompt credits | $496 a year | In the net above |
+| Salesforce licenses and Data 360 credits | Not included | Needs a quote |
+
+- **One hospital:** pays back in about 14 months.
+- **Three hospitals on the same build:** about 5 months.
+
+Both are before Salesforce licenses and Data 360 credits, which will lengthen them.
 
 ## Weak points to raise first
 

@@ -8,6 +8,7 @@ This is a design position, not legal advice. Rows about regulation come partly f
 - **No stored secret.** Data 360 signs in to Snowflake through Salesforce as identity provider.
 - **Minimum data.** Four views of 35 columns. Free-text notes are not shared.
 - **Agent.** Five actions, no delete, no way to approve its own draft. Drafts are private to their owner, and status changes are kept in field history.
+- **Care alerts.** Red flags go to a clinician queue and care gaps to a coordination queue. The bell notification carries counts, never patient details.
 - **History.** Raw records are append-only by design. The demo reset script deletes its own rows, which production would not allow.
 
 ## PHI by zone
@@ -22,7 +23,18 @@ This is a design position, not legal advice. Rows about regulation come partly f
 
 A record with a patient key is pseudonymized. It is **still PHI**. Safe Harbor de-identification would require removing all 18 identifier types.
 
+## Encryption
+
+| Where | In transit | At rest |
+|---|---|---|
+| Snowflake | TLS | Encrypted by default. Customer-managed keys are designed and need the Business Critical edition |
+| Salesforce and Data 360 | TLS | Shield Platform Encryption on briefs, drafts and alerts is designed, not turned on |
+
+A production account holding PHI needs Snowflake Business Critical or higher and a signed BAA with each vendor. The trial accounts have neither, which is one reason no real data may be loaded.
+
 ## Audit trail (designed)
+
+Field history on drafts works today. There is no single, unchangeable log yet.
 
 Record who, which patient, why, which fact IDs, prompt and model version, output, and the nurse's decision. Combine Trust Layer audit data with Shield event logs and export them to write-once storage.
 

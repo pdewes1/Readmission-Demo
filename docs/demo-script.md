@@ -29,6 +29,16 @@ WHERE patient_id__c = 'P011'
 
 **Say:** nothing was copied. Data 360 asked Snowflake, and Snowflake had the new answer.
 
+## Care alerts
+
+1. In Setup, open Flows, then **Readmit: Raise Alerts**, and click Run.
+2. Open the **Care Alerts** tab. James Okafor and Samir Haddad are in the clinician queue, and high-risk patients with gaps are in the coordination queue.
+3. Run it again. Nothing is added.
+
+Alerts stay until someone deletes them, so a rerun on demo day adds only what is new.
+
+**Say:** the rule raised the alert, not the model. Starting it automatically needs a system user with Data 360 access, which I left for a security review.
+
 ## The agent
 
 Open the **Outreach Drafts** tab, then the Agentforce panel, and choose **Care Coordination Agent**. Each reply takes about 15 to 30 seconds, so talk while it works.
