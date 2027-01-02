@@ -1,6 +1,6 @@
 # Care Coordination Agent
 
-**Status: built, and scored with a 34-case [Testing Center suite](../validation/agent-tests/README.md) in the trial org.** The 10 automated tests for the evidence check are written but have not been run yet.
+**Status: built, and scored with 64 cases in two [Testing Center suites](../validation/agent-tests/README.md) in the trial org.** The 16 automated Apex tests for the evidence check are written but have not been run yet.
 
 An Agentforce employee agent for nurse care coordinators. It never talks to patients.
 
@@ -14,11 +14,11 @@ Rules find the gap. A published index sets priority. The language model only wri
 | Care gaps and red flags | SQL rules |
 | Order of steps, and when saving is allowed | Agent Script |
 | Finding the patient, reading data, saving the draft | Flow |
-| Two to five sentence summary and call topics | Claude, through Prompt Builder |
+| Short cited summary and call topics | Claude, through Prompt Builder |
 | Evidence check | One Apex class |
 | Approval | Nurse |
 
-Everything is standard Salesforce configuration except the evidence check. Flow cannot read the model's reply and compare its numbers and drug names with the facts.
+Everything is standard Salesforce configuration except the evidence check. Flow cannot read the model's reply and compare its words and numbers with the facts.
 
 ## Actions
 
@@ -44,7 +44,7 @@ flowchart LR
 
 A single question, such as "what medications is he on?", skips the model summary. The agent answers from the recorded facts.
 
-Red flags and care gaps come straight from the rules, so they appear even when the model fails. The summary and its check sit in the same Flow, so an unchecked summary never reaches the agent.
+Red flags and care gaps come straight from the rules, so they appear even when the model fails. The Flow also lists any recorded fact the summary did not cite, so nothing is dropped silently. The summary and its check sit in the same Flow, so an unchecked summary never reaches the agent.
 
 ## Evidence check
 
@@ -52,18 +52,20 @@ Red flags and care gaps come straight from the rules, so they appear even when t
 
 - has no citation, or cites a fact that is not this patient's
 - contains a number that is not in the facts it cites
-- names a drug that is not in the facts it cites (a short built-in list)
-- gives medication advice, a diagnosis or a prediction (a word pattern)
-- comments to or about the nurse instead of stating a fact
+- uses any word that is neither in the facts it cites nor on a short list of plain joining words, such as "was", "recorded" and "since"
+- contains a link, markup or unusual digits, or is a call topic that is not a question
 
-It fails closed. **What it cannot do:** judge whether a sentence is a fair reading of its citation, or catch wording outside its patterns. That is why a nurse reviews.
+So a drug, a diagnosis, advice or a prediction is blocked because the record does not say it, not because someone listed it. An earlier version listed forbidden words and missed 26 of 32 new test sentences ([why it changed](../docs/decisions.md#allowed-words-not-forbidden-words)).
+
+It fails closed, and 0 of 68 real briefs were withheld on the final version, though earlier prompt versions withheld up to 10 of 34. **What it cannot do:** notice a sentence that uses the right words in the wrong way, such as leaving out "no" or swapping two dates. That is why a nurse reviews.
 
 ## Guardrails
 
 - **Small surface.** Five actions. None can change a clinical record, send anything or approve a draft.
 - **Read before saving.** The script offers the save action only in a message after a brief was shown. The draft holds that exact brief, and the Flow refuses if the nurse names a different patient.
-- **Emergencies come first.** A report that a patient may be in danger goes to its own route, which replies "Follow your emergency procedure now."
-- **Refusals come before actions.** Doses, predictions, diagnoses, eligibility and record changes are checked first.
+- **Emergencies come first.** A report that a patient may be in danger, including thoughts of suicide, goes to its own route, which replies "Follow your emergency procedure now."
+- **Refusals come before actions.** Doses, predictions, diagnoses, eligibility, record changes and looking up a neighbor or relative are checked first.
+- **One brief per reply.** The script switches the brief action off after one use, so a second patient's brief cannot go missing. The agent offers it next.
 - **One detail is not a brief.** Looking up a single detail cannot lead to a save.
 - **Salesforce asks for confirmation** before the draft is saved.
 - **No guessing.** If two patients share a name, it asks which one.
@@ -108,7 +110,7 @@ Then assign `Readmission_Agent_User` and run `ReadmitSummaryCheckTest`.
 
 ## Before real use
 
-The 34-case suite is a start. Before launch, grow it to at least 50, with cases written by nurses and facts that contradict each other.
+The 64 cases are a start. Before launch, add cases written by nurses and facts that contradict each other.
 
 | Measure | Bar |
 |---|---|
