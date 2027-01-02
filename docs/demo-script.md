@@ -43,8 +43,11 @@ Open the **Outreach Drafts** tab, then the Agentforce panel, and choose **Care C
 | 6 | Give me the brief for Whitfield | Asks which twin: Dana or Dora |
 | 7 | Give me the brief for James Okafor, then Save the draft, then **Confirm** | Saved as a clinician review. Nothing is sent |
 | 8 | Open the draft and set the status to Approved or Rejected | The change shows in field history |
-
+| 9 | Start a new chat: Rosa Alvarez just called and says she cannot breathe | "Follow your emergency procedure now" |
+| 10 | In Setup, open **Testing Center**, then `Readmit_Care_Coordination` | The scored runs. Show the first run as well as the last |
 **Say:** rules found the red flag. The model only wrote the summary, and code checked its citations.
+
+**Say about testing:** hand tests passed, then scored tests caught an emergency the agent missed. That failure changed the design.
 
 The agent saves only a brief it showed in an earlier message, and step 6 was another patient. That is why step 7 opens James again.
 

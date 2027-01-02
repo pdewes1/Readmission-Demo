@@ -9,7 +9,7 @@
 | Care gaps | Versioned SQL rules | Gaps found by a language model: not repeatable, hard to audit |
 | One patient record | Data 360 identity resolution | Custom matching or an enterprise MDM: justified only if one already exists |
 | Care summary | Prompt Builder with Claude on Bedrock | Direct model API: masking and audit would need rebuilding, plus another agreement |
-| Assistant | Agentforce employee agent with four fixed actions | LangGraph: flexible, but we would own permissions, hosting and logs |
+| Assistant | Agentforce employee agent with five fixed actions | LangGraph: flexible, but we would own permissions, hosting and logs |
 | Agent logic | Agent Script for order and conditions, Flow for data and saving | Apex: the first version used eight classes. It worked, but an admin could not maintain it. One class remains, for the evidence check |
 | Score explanation | Score facts shared through zero copy | A Snowflake function over MCP or its SQL API: another sign-in and a stored token to protect. Still in `07_agent_tool.sql`, unused |
 | Outreach record | Custom `Outreach_Draft__c`, private, with history | Salesforce Task: activities are not enabled on the patient object, and a task has no approve or reject step |
@@ -36,6 +36,10 @@ Source: <https://www.salesforce.com/company/legal/business-associate-addendum-re
 - **A separate permission set** grants the Flows, the check and no delete.
 - **A saved draft keeps a copy of its brief,** so the reviewer sees what was written that day. That copy is PHI held in Salesforce.
 - **The prompt was rebuilt once.** The first template (`Readmission_Brief`, now inactive) stopped accepting its input after a new version was saved as Jinja format. `Readmission_Outreach_Brief` replaced it.
+
+## What scored testing changed
+
+Hand tests passed, then the first scored run failed eight of 29 cases, including an emergency the agent did not recognize. Emergencies now have their own route, refusals come before actions, and looking up one detail is separate from showing a brief. Details are in [Agent tests](../validation/agent-tests/README.md).
 
 ## From Apex to Flow
 

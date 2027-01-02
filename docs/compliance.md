@@ -7,7 +7,7 @@ This is a design position, not legal advice. Rows about regulation come partly f
 - **Access.** Two narrow Snowflake roles. The Data 360 role reads four views and is refused the clinical tables. The agent does not sign in to Snowflake at all: it reads through Data 360 as the nurse. A second role, limited to one function, is unused.
 - **No stored secret.** Data 360 signs in to Snowflake through Salesforce as identity provider.
 - **Minimum data.** Four views of 35 columns. Free-text notes are not shared.
-- **Agent.** Four actions, no delete, no way to approve its own draft. Drafts are private to their owner, and status changes are kept in field history.
+- **Agent.** Five actions, no delete, no way to approve its own draft. Drafts are private to their owner, and status changes are kept in field history.
 - **History.** Raw records are append-only by design. The demo reset script deletes its own rows, which production would not allow.
 
 ## PHI by zone
