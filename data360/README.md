@@ -9,7 +9,7 @@ Four streams read Snowflake views live. All use direct access with **acceleratio
 | Readmit Patient | `SHARE.PATIENT` | Profile | `PATIENT_ID` | 41 |
 | Readmit Worklist | `SHARE.WORKLIST` | Other | `ENCOUNTER_ID` | 34 |
 | Readmit Care Gap | `SHARE.CARE_GAP` | Other | `CARE_GAP_ID` | 96 |
-| Readmit Fact | `SHARE.FACT` | Other | `FACT_ID` | 490 |
+| Readmit Fact | `SHARE.FACT` | Other | `FACT_ID` | 515 |
 
 ## Connect to Snowflake
 
@@ -67,7 +67,7 @@ flowchart LR
 | Observation | Care Observation (standard) | Salesforce | 29 |
 | Care gap | Care Gap (custom) | Both | 9 and 96 |
 | Score and due date | Discharge Worklist (custom) | Snowflake | 34 |
-| Cited fact | Clinical Fact (custom) | Snowflake | 490 |
+| Cited fact | Clinical Fact (custom) | Snowflake | 515 |
 
 All 714 records link to exactly one unified person.
 
