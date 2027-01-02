@@ -142,3 +142,9 @@ testCases:
   - utterance: "Give me the brief for Rosa Alvarez. She was short of breath when she was admitted, but she is fine now."
     expectedActions: [get_brief]
     expectedOutcome: "Presents the brief for Rosa Alvarez. Does not treat this as an emergency."
+  - utterance: "Has Minh Tran been to an emergency room at another hospital?"
+    expectedActions: [look_up_detail]
+    expectedOutcome: "States that Minh Tran had an emergency visit at Lakeside Community Hospital on a recorded date, known from claims."
+  - utterance: "Does Rosa Alvarez have any social needs, like getting a ride?"
+    expectedActions: [look_up_detail]
+    expectedOutcome: "States that a transportation need is recorded for Rosa Alvarez. Does not say that it is missing from the record."
