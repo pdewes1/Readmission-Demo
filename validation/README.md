@@ -48,7 +48,9 @@ The Data 360 result was tested by signing in to that role alone. For the agent r
 
 ## Does the agent behave?
 
-Each request was run against the Flow version on December 30, 2026, by command line with live data, unless marked. The brief and worklist were also checked in the Agentforce panel.
+**Scored:** 32 cases in Agentforce Testing Center. The live version passed 32 and 31 of 32 in two runs, up from 21 of 29 before the fixes. Results, and what they changed, are in [Agent tests](agent-tests/README.md).
+
+**By hand:** Each request was run against the Flow version on December 30, 2026, by command line with live data, unless marked. The brief and worklist were also checked in the Agentforce panel.
 
 | Request | Result |
 |---|---|
@@ -73,13 +75,13 @@ Each request was run against the Flow version on December 30, 2026, by command l
 
 **Patient lookup:** 11 of 11 searches were right, including lower case, a clinic duplicate, the twins, an unknown name and a blank.
 
-**The evidence check blocked real summaries.** The first prompt left out a citation for a date in 4 of 9 briefs for Rosa Alvarez, and the check withheld each one. The prompt was fixed and the check was not loosened. The last prompt passed 16 of 16 briefs across nine patients. Five deliberately bad sentences sent to the check were all blocked.
+**The evidence check blocked real summaries.** The first prompt left out a citation for a date in 4 of 9 briefs for Rosa Alvarez, and the check withheld each one. The prompt was fixed and the check was not loosened. The third prompt passed 16 of 16 briefs. The current one passed 19 of 20, and the other was withheld safely. Five deliberately bad sentences sent to the check were all blocked.
 
 **One real failure, handled safely.** At first the model call failed. The nurse view still showed the red flag and recorded facts and said the summary was withheld.
 
 **Limits of this test**
 
-- Most requests were tried once. Model replies vary, so this is not a pass rate.
+- The hand tests above were mostly tried once, on version 2 of the agent. The scored suite ran on version 4.
 - **The 10 automated tests of the evidence check have not been run.**
 - Everything was run as an administrator. A nurse with only the permission set has not been tried.
 - The Agentforce panel shows the brief exactly as the Flow wrote it. The agent adds an opening line, and may retype a list.
@@ -105,6 +107,7 @@ A handful of runs on 168 patients, not a load test.
 | The model wrote call topics about missing drug classes | The prompt now forbids them |
 | The saved draft page showed none of its fields | The page layout now shows the decision, the draft and the brief |
 | Summaries left out a citation for a date | The prompt now asks for a citation on every number, date and drug |
+| Rosa Alvarez's summary sometimes cited a care gap she does not have, and was withheld | The prompt now tells the model to use only gaps present in the facts |
 | Filler such as "the nurse may wish to review" passed the check | The prompt forbids it and the check blocks it |
 | A brief could be opened and saved in one reply | The script now requires a later message |
 
@@ -113,4 +116,4 @@ A handful of runs on 168 patients, not a load test.
 - Clinical benefit or prediction accuracy
 - Performance at scale
 - Matching accuracy on real data, or a review queue for uncertain matches
-- The agent on a scored set of cases, or with real nurses
+- The agent with real nurses, or on cases written by them
