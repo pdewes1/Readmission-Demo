@@ -4,7 +4,7 @@ How the scenario and the briefing's criteria are met. **Built** means it runs in
 
 ## The scenario
 
-Each row is a phrase from the use case, in its order.
+Each row is a phrase from the use case, in its order. How each one was attacked, and what broke, is in [Tests by requirement](../validation/requirements-tests.md).
 
 | The use case asks for | Status | How it is met |
 |---|---|---|
@@ -17,7 +17,7 @@ Each row is a phrase from the use case, in its order.
 | Readmission-risk model on structured clinical features | **Built** as an index | LACE, from stay, conditions and emergency visits. It is published, not trained ([why](decisions.md)) |
 | Care-gap models on structured clinical features | **Built** as rules | Versioned rules over visits, medicines, weights and ejection fraction |
 | **Claude** generates clinician-facing care summaries | **Built** | Claude Sonnet 5.5, through Prompt Builder in Salesforce. Nurses see it in Agentforce and never open Claude ([Agent](../agent/README.md)) |
-| Grounded in patient context | **Built** | Claude sees only that patient's facts and must cite one for every sentence. A check blocks the summary if it does not |
+| Grounded in patient context | **Built** | Claude sees only that patient's facts and must cite one for every sentence. A check blocks the summary if it does not, and the brief lists any fact Claude left out |
 | Grounded in evidence-based guidelines | **Built**, two statements | Claude cites the 2022 AHA/ACC/HFSA guideline for early follow-up and medication gaps. Search over a full guideline is designed |
 | Care coordination console through Agentforce or API | **Built** | Agentforce panel, Care Alerts and Outreach Drafts |
 | Clinical decision support and recommendations | **Built**, within limits | Who to call first, each open gap with its basis, and questions for the call. It never advises on medication |
@@ -46,7 +46,7 @@ Each row is a phrase from the use case, in its order.
 | Architecture, with a reason for each part | Covered | [Architecture](architecture.md) |
 | Data model and identity | **Built** | [Data 360](../data360/README.md) |
 | Technology choices and alternatives | Covered | [Decisions](decisions.md) |
-| Model, prompt, guardrails and evaluation | **Built**: 34 scored cases | [Agent tests](../validation/agent-tests/README.md) |
+| Model, prompt, guardrails and evaluation | **Built**: 64 scored agent cases and 135 for the evidence check | [Tests by requirement](../validation/requirements-tests.md), [agent tests](../validation/agent-tests/README.md) |
 | AI tools disclosed | Covered | [README](../README.md#how-ai-was-used) |
 | Value, and cost to build and operate | Covered, except Salesforce licenses and Data 360 credits | [Value](value.md) |
 | Scale at 10 and 100 times | Designed, not load tested | [Architecture](architecture.md) |
