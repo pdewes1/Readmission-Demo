@@ -132,9 +132,9 @@ start_agent care_coordination:
                     description: "Result of the evidence check"
                     is_displayable: False
         look_up_detail:
-            description: "Returns one patient's recorded facts so you can answer a question about a single detail. Read only. Does not show a brief, so nothing can be saved from it."
+            description: "Returns every recorded fact for one patient so you can answer a question about a single detail. Read only. Does not show a brief, so nothing can be saved from it."
             label: "Look Up One Detail"
-            target: "flow://Readmit_Get_Brief"
+            target: "flow://Readmit_Look_Up_Facts"
             inputs:
                 patient: string
                     description: "Full name or patient ID, exactly as the nurse gave it"
